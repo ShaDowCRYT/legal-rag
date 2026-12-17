@@ -1,0 +1,79 @@
+# AGENTS.md: read this first in every session
+
+Current phase: 0
+
+## Purpose
+
+legal-rag is a RAG (Retrieval-Augmented Generation) chat system over Nigerian legislation. It is Part 4 of the owner's Final Graduation Task. A user asks a legal question. The server embeds the question, retrieves the most relevant chunks of statute text from Postgres + pgvector, and asks an answer model (DeepSeek) to answer only from those chunks, with citations (Act, section, page). When the sources do not answer the question, the system says so instead of guessing.
+
+The owner is a beginner. Use simple English in every report.
+
+## Document collection
+
+The owner places the files in `data/raw/` themselves.
+
+1. **Evidence Act 2011**: 149 pages, text PDF. Source: https://nigerianlawguru.com/uncategorized/evidence-act-2011/ (the site states no terms of use or licence).
+2. **Matrimonial Causes Act with the Matrimonial Causes Rules** (subsidiary legislation): 226 pages, text PDF. Source: https://placng.org/lawsofnigeria/laws/M7.pdf
+
+The PDFs are NEVER committed. `data/raw/` is in `.gitignore`. `data/README.md` lists each source and how to download it.
+
+## Ports and names (hard rule)
+
+```
+PORTS AND NAMES (hard rule):
+Use ONLY Docker Compose project name "legalrag", Postgres (pgvector image) on host port 5442, API on port 3300. No Redis in this project. Never use 5432, 5433, 5440, 5441, 6379, 6390, 6391, 3000, 3001, 3100, 3200, or 8081.
+In docker-compose.yml: put "name: legalrag" at the top; map Postgres "5442:5432"; named volume legalrag_pgdata; no fixed container_name values.
+In .env.example and code: DATABASE_URL (local) on localhost:5442, PORT=3300.
+Startup guard: if DATABASE_URL points to port 5432, 5433, 5440, or 5441, or if any REDIS_URL is set, the app must stop with a clear error.
+```
+
+The startup guard lives in `server/src/config/startupGuard.ts`, with tests in `startupGuard.test.ts`.
+
+## Stack
+
+- **server/**: Node 24, TypeScript (strict), ESM, Express 5, Zod, `pg`, Vitest, ESLint, tsx.
+- **web/**: Vite + React + TypeScript (strict). App shell only until a later phase.
+- **Database**: PostgreSQL 18 with pgvector (`pgvector/pgvector:pg18` image) in Docker Compose for local work. Neon Postgres (with pgvector) for the hosted version.
+- **Embeddings**: generated locally with `@huggingface/transformers` (transformers.js). The model is `Snowflake/snowflake-arctic-embed-s` (384 dimensions, q8 weights). Queries get the prefix `Represent this sentence for searching relevant passages: `. Documents get no prefix. Pooling: CLS, normalized. The model cache folder is `.model-cache/` (git-ignored).
+- **Answer model**: DeepSeek API (OpenAI-compatible). The model name comes from env `ANSWER_MODEL` (no hardcoded default). Send `"thinking": {"type": "disabled"}` on every request (thinking is on by default). Usage fields: `prompt_tokens`, `completion_tokens`, `prompt_cache_hit_tokens`, `prompt_cache_miss_tokens`.
+- **Prices**: never hardcoded. DeepSeek has peak and off-peak prices, so each price has two env variables: `PRICE_INPUT_PER_MTOK_PEAK` / `_OFFPEAK` (cache-miss input), `PRICE_CACHE_HIT_PER_MTOK_PEAK` / `_OFFPEAK`, `PRICE_OUTPUT_PER_MTOK_PEAK` / `_OFFPEAK`. Peak hours come from `PRICE_PEAK_HOURS_UTC` (for example `01:00-04:00,06:00-10:00`), weekdays only (`server/src/config/peakHours.ts`). Chinese public holidays are not tracked, so they count as peak. The old single-price names are rejected at startup.
+- **CI**: GitHub Actions (`.github/workflows/ci.yml`): install, lint, type-check, test, build. No secrets, no model download.
+
+## Who writes what
+
+- The owner writes `RAG-NOTES.md`, `LEARNING-LOG.md`, the pipeline diagram (`docs/rag-pipeline.png`), the findings in `EVALUATION.md`, the videos and the LinkedIn posts. **Do not create or edit these files.** The owner adds `RAG-NOTES.md` and `docs/rag-pipeline.png` themselves.
+- The 30 evaluation questions are NOT written by the agent, in any phase. The agent only builds the harness and the file format.
+- The agent may create `README.md`, `ARCHITECTURE.md` and the `EVALUATION.md` structure (tables filled only from real runs).
+
+## Rules
+
+a. Strict TypeScript. Zod validates every request body and every env variable (`server/src/config/env.ts`).
+b. Tests pass with NO `.env` file. Unit tests use a fake embedder and a fake answer provider. They never download a model or call DeepSeek.
+c. Real Postgres errors live in `error.cause`. Tests use real error shapes (for example `code: "23505"` on the cause), not made-up ones.
+d. No secrets in logs, code or commits. Never print `DATABASE_URL`, passwords or API keys. Error messages name variables, never their values.
+e. No commit unless the owner asks. Branch: `feat/rag-core`. Conventional Commits.
+f. Never claim a result without real output. Every proof script prints real counts and PASS or FAIL.
+g. A check that cannot fail proves nothing. Add a negative control wherever it fits: show the check FAILS when the protection is removed or the input is wrong.
+h. Rate limiting must be Postgres-based, never in-memory.
+i. Commands for the owner must work in Windows PowerShell (no `grep`; use `Select-String`; no `export`; use `$env:NAME = "value"`).
+
+## Useful commands (PowerShell, from the repo root)
+
+```powershell
+docker compose up -d                 # start Postgres + pgvector on localhost:5442
+node scripts/check-db.mjs            # database proof (PASS/FAIL)
+node scripts/embed-probe.mjs         # embedding model proof (PASS/FAIL)
+node scripts/verify.mjs              # full check before saying "done"
+cd server; npm test                  # server unit tests
+```
+
+## Workflow and report format
+
+Follow `docs/WORKFLOW.md`. Run `node scripts/verify.mjs` before saying "done". Stop after each phase and wait for the owner.
+
+Every phase report has:
+
+1. **Checklist**: every numbered item in the phase, each DONE or NOT DONE, with evidence (real command output, file path, or test name).
+2. **Short summary**: 5 lines or fewer.
+3. **Choices I made**: every decision the owner did not specify, with the reason.
+4. **Commands for you**: the PowerShell commands the owner needs to run, in order.

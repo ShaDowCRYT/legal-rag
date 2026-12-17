@@ -1,0 +1,26 @@
+name: legalrag
+
+# Local Postgres with pgvector for legal-rag.
+# Host port 5442 only (see the ports block in AGENTS.md). No Redis.
+# POSTGRES_PASSWORD comes from the .env file in this folder.
+
+services:
+  db:
+    image: pgvector/pgvector:pg18
+    environment:
+      POSTGRES_USER: legalrag
+      POSTGRES_DB: legalrag
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ports:
+      - "5442:5432"
+    volumes:
+      # Postgres 18 images keep data under /var/lib/postgresql/<version>.
+      - legalrag_pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U legalrag -d legalrag"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  legalrag_pgdata:

@@ -1,0 +1,22 @@
+# Secrets
+.env
+.env.*
+!.env.example
+*.env.local
+
+# Source PDFs (never committed; see data/README.md)
+data/raw/
+
+# Embedding model files (large; never committed). The probe uses .model-cache/.
+.model-cache/
+.models/
+
+# Dependencies and builds
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Logs and OS files
+*.log
+.DS_Store
+Thumbs.db
