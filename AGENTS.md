@@ -1,6 +1,6 @@
 # AGENTS.md: read this first in every session
 
-Current phase: 0
+Current phase: 1
 
 ## Purpose
 
@@ -57,12 +57,28 @@ g. A check that cannot fail proves nothing. Add a negative control wherever it f
 h. Rate limiting must be Postgres-based, never in-memory.
 i. Commands for the owner must work in Windows PowerShell (no `grep`; use `Select-String`; no `export`; use `$env:NAME = "value"`).
 
+## Ingestion facts (Phase 1)
+
+- Manifest: `data/documents.json` (filled in by the owner; ingestion refuses while any title, category or date is `"TODO"`, and a unit test checks the file is valid JSON). `data/test/injection-test.md` is a committed FICTIONAL test file (`is_test: true`).
+- Two chunk strategies, both stored: `fixed` (CHUNK_SIZE_TOKENS + CHUNK_OVERLAP_TOKENS) and `structure` (one chunk per section/rule/schedule/form). No chunk over 512 tokens (model tokenizer, special tokens included).
+- Citation labels always start with the instrument: `Evidence Act 2011, s.84`, `Matrimonial Causes Act, s.15`, `Matrimonial Causes Act, First Schedule`, `Matrimonial Causes Rules, Order V r.15`, `Matrimonial Causes Rules, First Schedule, Form 12`.
+- Tests: unit tests (`npm test`) use fakes and no database; database tests (`npm run test:db`) use a separate `legalrag_test` database on localhost:5442.
+- Details: `ARCHITECTURE.md`.
+
+## query_logs columns (for Phase 3; table exists, nothing writes yet)
+
+`id` uuid, `created_at`, `question`, `strategy` ('fixed'|'structure'), `top_k`, `retrieved_chunk_ids` bigint[], `retrieval_scores` real[], `answer`, `refused` boolean, `answer_model`, `prompt_tokens`, `completion_tokens`, `cache_hit_tokens`, `cache_miss_tokens`, `price_period` ('peak'|'offpeak'), `cost_usd` numeric(12,6), `latency_ms`, `error`, `client_key` (hashed client id for Postgres rate limiting).
+
 ## Useful commands (PowerShell, from the repo root)
 
 ```powershell
 docker compose up -d                 # start Postgres + pgvector on localhost:5442
 node scripts/check-db.mjs            # database proof (PASS/FAIL)
 node scripts/embed-probe.mjs         # embedding model proof (PASS/FAIL)
+cd server; npm run db:migrate; cd .. # apply SQL migrations
+cd server; npm run ingest; cd ..     # run one ingestion job in the terminal
+node scripts/ingest-report.mjs       # ingestion proof (PASS/FAIL)
+cd server; npm run test:db; cd ..    # database tests (local Postgres)
 node scripts/verify.mjs              # full check before saying "done"
 cd server; npm test                  # server unit tests
 ```
