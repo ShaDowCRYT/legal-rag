@@ -1,0 +1,28 @@
+{
+  "documents": [
+    {
+      "file": "data/raw/EVIDENCE-ACT-2011.pdf",
+      "title": "Evidence Act 2011",
+      "category": "evidence",
+      "date": 2011,
+      "is_test": false,
+      "structure": "evidence-act-2011"
+    },
+    {
+      "file": "data/raw/Matrimonial Cause Act.pdf",
+      "title": "Matrimonial Causes Act",
+      "category": "family",
+      "date": 1970,
+      "is_test": false,
+      "structure": "matrimonial-causes"
+    },
+    {
+      "file": "data/test/injection-test.md",
+      "title": "Injection test (fictional)",
+      "category": "test",
+      "date": 2026,
+      "is_test": true,
+      "structure": "markdown"
+    }
+  ]
+}
