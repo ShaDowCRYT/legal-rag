@@ -18,3 +18,62 @@ body {
 .muted {
   color: #666;
 }
+
+.card {
+  margin-top: 1.5rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  background: #fff;
+}
+
+button {
+  font: inherit;
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  border: 1px solid #333;
+  background: #1a1a1a;
+  color: #fff;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+progress {
+  width: 100%;
+  height: 1rem;
+}
+
+.error {
+  color: #b00020;
+  white-space: pre-line;
+}
+
+.status-succeeded {
+  color: #1b7f3b;
+}
+
+.status-failed {
+  color: #b00020;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+th,
+td {
+  text-align: left;
+  padding: 0.25rem 0.5rem;
+  border-bottom: 1px solid #eee;
+}
+
+code {
+  font-size: 0.85em;
+  overflow-wrap: anywhere;
+}
