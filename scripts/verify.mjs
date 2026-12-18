@@ -37,6 +37,10 @@ const settingsKeys = [
   "PRICE_PEAK_HOURS_UTC",
   "EMBEDDING_MODEL",
   "MODEL_CACHE_DIR",
+  "CHUNK_SIZE_TOKENS",
+  "CHUNK_OVERLAP_TOKENS",
+  "INGESTION_MANIFEST",
+  "INGESTION_WORKER",
 ];
 
 const sensitiveKeyPattern =
