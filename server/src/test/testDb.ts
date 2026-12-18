@@ -28,5 +28,5 @@ export function testPool(): pg.Pool {
 }
 
 export async function resetTables(pool: pg.Pool): Promise<void> {
-  await pool.query("TRUNCATE documents, chunks, embedding_cache, ingestion_jobs, query_logs RESTART IDENTITY CASCADE");
+  await pool.query("TRUNCATE documents, chunks, embedding_cache, ingestion_jobs, query_logs, rate_limits RESTART IDENTITY CASCADE");
 }

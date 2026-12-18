@@ -1,4 +1,4 @@
-import { EMBEDDING_DIMENSIONS } from "../config/limits.js";
+import { EMBEDDING_DIMENSIONS, QUERY_PREFIX } from "../config/limits.js";
 
 // Token counting and embedding. The real versions use the embedding model's own
 // tokenizer and weights (transformers.js). Unit tests use the fakes below, so
@@ -15,6 +15,13 @@ export interface Embedder {
   readonly model: string;
   /** Embeds document texts (NO query prefix). Returns one normalized vector per text. */
   embedDocuments(texts: string[]): Promise<number[][]>;
+  /** Embeds a user question WITH the model's query prefix (exactly once). */
+  embedQuery(question: string): Promise<number[]>;
+}
+
+/** The text the model sees for a question: the query prefix, then the question. */
+export function queryInput(question: string): string {
+  return `${QUERY_PREFIX}${question}`;
 }
 
 /**
@@ -51,8 +58,14 @@ export class FakeTokenCounter extends MemoTokenCounter {
 export class FakeEmbedder implements Embedder {
   readonly model = "fake-embedder";
   embeddedTexts = 0;
+  /** Every text this embedder was asked to embed, in order (for tests). */
+  readonly inputs: string[] = [];
+  async embedQuery(question: string): Promise<number[]> {
+    return (await this.embedDocuments([queryInput(question)]))[0]!;
+  }
   async embedDocuments(texts: string[]): Promise<number[][]> {
     this.embeddedTexts += texts.length;
+    this.inputs.push(...texts);
     return texts.map((text) => {
       const v = new Array<number>(EMBEDDING_DIMENSIONS).fill(0);
       for (let i = 0; i < text.length; i += 1) v[(text.charCodeAt(i) * 31 + i) % EMBEDDING_DIMENSIONS]! += 1;
@@ -98,6 +111,9 @@ export class TransformersEmbedder implements Embedder {
     const { pipeline } = await loadTransformers(cacheDir);
     const extractor = await pipeline("feature-extraction", model, { dtype: "q8" });
     return new TransformersEmbedder(model, extractor as never);
+  }
+  async embedQuery(question: string): Promise<number[]> {
+    return (await this.embedDocuments([queryInput(question)]))[0]!;
   }
   async embedDocuments(texts: string[]): Promise<number[][]> {
     if (texts.length === 0) return [];

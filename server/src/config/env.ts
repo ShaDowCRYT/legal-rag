@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { parsePeakHours } from "./peakHours.js";
-import { DEFAULT_EMBEDDING_MODEL, MODEL_MAX_TOKENS, SPECIAL_TOKENS } from "./limits.js";
+import { DEFAULT_EMBEDDING_MODEL, DEFAULT_SIMILARITY_THRESHOLD, MODEL_MAX_TOKENS, SPECIAL_TOKENS } from "./limits.js";
 import { assertStartupGuard } from "./startupGuard.js";
 
 // Every environment variable the server reads is listed and validated here.
@@ -50,7 +50,19 @@ export const envObjectSchema = z.object({
   // Ingestion: which manifest to read, and whether this process runs the job worker.
   INGESTION_MANIFEST: z.string().min(1).default("data/documents.json"),
   INGESTION_WORKER: z.enum(["on", "off"]).default("on"),
+
+  // Chat (Phase 2).
+  // If the best retrieved chunk's cosine SIMILARITY is below this, the answer is
+  // "I do not know based on these documents." and the model is not called.
+  // The default is PROVISIONAL (see ARCHITECTURE.md); the owner picks the final value.
+  SIMILARITY_THRESHOLD: z.coerce.number().min(0).max(1).default(DEFAULT_SIMILARITY_THRESHOLD),
+  // Postgres-based rate limit on POST /v1/chat: RATE_LIMIT_MAX questions per window per client.
+  RATE_LIMIT_MAX: z.coerce.number().int().positive().default(20),
+  RATE_LIMIT_WINDOW_SECONDS: z.coerce.number().int().min(1).max(86_400).default(600),
+  // Proxies in front of the server (0 locally, 1 on Render), so the client IP is right.
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
 });
+
 
 // The model reads at most MODEL_MAX_TOKENS tokens, and 2 of them are the special
 // [CLS] and [SEP] tokens. A fixed-size chunk is overlap + size + 2 tokens.

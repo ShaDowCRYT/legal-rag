@@ -14,3 +14,6 @@ export const EMBEDDING_DIMENSIONS = 384;
 
 /** For questions only (Phase 2). Documents get NO prefix. */
 export const QUERY_PREFIX = "Represent this sentence for searching relevant passages: ";
+
+/** PROVISIONAL similarity threshold, chosen from the retrieval-proof data (see ARCHITECTURE.md). */
+export const DEFAULT_SIMILARITY_THRESHOLD = 0.6;

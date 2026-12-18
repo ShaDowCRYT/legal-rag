@@ -59,6 +59,26 @@ describe("loadEnv", () => {
     ).toThrow(/CHUNK_OVERLAP_TOKENS/);
   });
 
+  it("chat settings: provisional threshold 0.6 and rate-limit defaults", () => {
+    const env = loadEnv({ DATABASE_URL: goodUrl });
+    expect(env.SIMILARITY_THRESHOLD).toBe(0.6);
+    expect(env.RATE_LIMIT_MAX).toBe(20);
+    expect(env.RATE_LIMIT_WINDOW_SECONDS).toBe(600);
+    expect(env.TRUST_PROXY_HOPS).toBe(0);
+    expect(loadEnv({ DATABASE_URL: goodUrl, SIMILARITY_THRESHOLD: "0" }).SIMILARITY_THRESHOLD).toBe(0);
+  });
+
+  it.each([
+    ["SIMILARITY_THRESHOLD", "1.5"],
+    ["SIMILARITY_THRESHOLD", "-0.1"],
+    ["SIMILARITY_THRESHOLD", "high"],
+    ["RATE_LIMIT_MAX", "0"],
+    ["RATE_LIMIT_WINDOW_SECONDS", "0"],
+    ["TRUST_PROXY_HOPS", "-1"],
+  ])("fails when %s is %j", (name, value) => {
+    expect(() => loadEnv({ DATABASE_URL: goodUrl, [name]: value })).toThrow(new RegExp(name));
+  });
+
   it("fails when INGESTION_WORKER is not on/off", () => {
     expect(() => loadEnv({ DATABASE_URL: goodUrl, INGESTION_WORKER: "yes" })).toThrow(/INGESTION_WORKER/);
   });

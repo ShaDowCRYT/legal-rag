@@ -4,6 +4,10 @@ import { loadDotEnv } from "./config/paths.js";
 import { createPool } from "./db/pool.js";
 import { realIngestionDeps } from "./ingestion/deps.js";
 import { failInterruptedJobs, PgJobStore, startWorker } from "./ingestion/jobs.js";
+import { PgChunkStore } from "./query/chunks.js";
+import { DeepSeekProvider } from "./query/provider.js";
+import { PgRateLimiter } from "./query/rateLimit.js";
+import { PgRetriever } from "./query/retrieve.js";
 
 loadDotEnv();
 
@@ -17,12 +21,13 @@ try {
 
 const log = (message: string) => console.warn(message);
 const pool = createPool(env.DATABASE_URL);
+const ingestion = realIngestionDeps(env, log);
 
 if (env.INGESTION_WORKER === "on") {
   failInterruptedJobs(pool)
     .then((n) => {
       if (n > 0) log(`Marked ${n} interrupted ingestion job(s) as failed.`);
-      startWorker(pool, realIngestionDeps(env, log));
+      startWorker(pool, ingestion);
       log("Ingestion worker started.");
     })
     .catch((error: unknown) => {
@@ -30,6 +35,28 @@ if (env.INGESTION_WORKER === "on") {
     });
 }
 
-createApp({ jobs: new PgJobStore(pool), logError: (m) => console.error(m) }).listen(env.PORT, () => {
-  log(`legal-rag API listening on port ${env.PORT}`);
+// The answer model is optional: without DEEPSEEK_API_KEY, DEEPSEEK_BASE_URL and
+// ANSWER_MODEL the server still runs, and /v1/chat answers 503 "not configured"
+// (refusals below the threshold still work, because they never call the model).
+const provider =
+  env.DEEPSEEK_API_KEY && env.DEEPSEEK_BASE_URL && env.ANSWER_MODEL
+    ? new DeepSeekProvider({ baseUrl: env.DEEPSEEK_BASE_URL, apiKey: env.DEEPSEEK_API_KEY, model: env.ANSWER_MODEL })
+    : null;
+if (!provider) log("Answer model not configured (DEEPSEEK_API_KEY, DEEPSEEK_BASE_URL, ANSWER_MODEL).");
+
+createApp({
+  jobs: new PgJobStore(pool),
+  chat: {
+    embedder: ingestion.getEmbedder,
+    retriever: new PgRetriever(pool),
+    provider,
+    similarityThreshold: env.SIMILARITY_THRESHOLD,
+    warn: log,
+  },
+  rateLimiter: new PgRateLimiter(pool, env.RATE_LIMIT_MAX, env.RATE_LIMIT_WINDOW_SECONDS),
+  chunks: new PgChunkStore(pool),
+  trustProxyHops: env.TRUST_PROXY_HOPS,
+  logError: (m) => console.error(m),
+}).listen(env.PORT, () => {
+  log(`legal-rag API listening on port ${env.PORT} (similarity threshold ${env.SIMILARITY_THRESHOLD})`);
 });
