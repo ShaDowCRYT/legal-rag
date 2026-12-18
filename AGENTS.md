@@ -1,6 +1,6 @@
 # AGENTS.md: read this first in every session
 
-Current phase: 1
+Current phase: 2
 
 ## Purpose
 
@@ -32,7 +32,7 @@ The startup guard lives in `server/src/config/startupGuard.ts`, with tests in `s
 ## Stack
 
 - **server/**: Node 24, TypeScript (strict), ESM, Express 5, Zod, `pg`, Vitest, ESLint, tsx.
-- **web/**: Vite + React + TypeScript (strict). App shell only until a later phase.
+- **web/**: Vite + React + TypeScript (strict). Chat screen (Phase 2) and ingestion screen (Phase 1).
 - **Database**: PostgreSQL 18 with pgvector (`pgvector/pgvector:pg18` image) in Docker Compose for local work. Neon Postgres (with pgvector) for the hosted version.
 - **Embeddings**: generated locally with `@huggingface/transformers` (transformers.js). The model is `Snowflake/snowflake-arctic-embed-s` (384 dimensions, q8 weights). Queries get the prefix `Represent this sentence for searching relevant passages: `. Documents get no prefix. Pooling: CLS, normalized. The model cache folder is `.model-cache/` (git-ignored).
 - **Answer model**: DeepSeek API (OpenAI-compatible). The model name comes from env `ANSWER_MODEL` (no hardcoded default). Send `"thinking": {"type": "disabled"}` on every request (thinking is on by default). Usage fields: `prompt_tokens`, `completion_tokens`, `prompt_cache_hit_tokens`, `prompt_cache_miss_tokens`.
@@ -65,6 +65,16 @@ i. Commands for the owner must work in Windows PowerShell (no `grep`; use `Selec
 - Tests: unit tests (`npm test`) use fakes and no database; database tests (`npm run test:db`) use a separate `legalrag_test` database on localhost:5442.
 - Details: `ARCHITECTURE.md`.
 
+## Query facts (Phase 2)
+
+- `POST /v1/chat` and `GET /v1/chunks/:id` (code in `server/src/query/`, routes in `server/src/routes/chat.ts`). Questions are embedded WITH the query prefix.
+- Retrieval: ONE SQL query does the vector search and every filter (`retrieve.ts`). Test documents are excluded unless `includeTestDocuments` is true. Scores are SIMILARITY = 1 - cosine distance (`toSimilarity()` is the only conversion). `SET LOCAL hnsw.iterative_scan = strict_order` on every query.
+- `SIMILARITY_THRESHOLD` (default 0.6, PROVISIONAL; the owner picks the final value): below it, refuse WITHOUT calling the model.
+- Injection defence (`injection.ts`, `prompt.ts`): untrusted `<source>` blocks with `&<>` escaped, detector flags (never drops), post-check of citations and planted claims. Do not weaken these without a test.
+- Rate limit: Postgres table `rate_limits`, keyed by a hash of the client IP; 429 with Retry-After; fails CLOSED (503) on a database error.
+- Proof scripts: `retrieval-proof.mjs` and `detector-report.mjs` (free), `injection-proof.mjs` and `chat-proof.mjs` (call DeepSeek; they stop in peak hours).
+- `eval/questions.json` is the owner's: read it, never edit it, never write questions.
+
 ## query_logs columns (for Phase 3; table exists, nothing writes yet)
 
 `id` uuid, `created_at`, `question`, `strategy` ('fixed'|'structure'), `top_k`, `retrieved_chunk_ids` bigint[], `retrieval_scores` real[], `answer`, `refused` boolean, `answer_model`, `prompt_tokens`, `completion_tokens`, `cache_hit_tokens`, `cache_miss_tokens`, `price_period` ('peak'|'offpeak'), `cost_usd` numeric(12,6), `latency_ms`, `error`, `client_key` (hashed client id for Postgres rate limiting).
@@ -78,6 +88,10 @@ node scripts/embed-probe.mjs         # embedding model proof (PASS/FAIL)
 cd server; npm run db:migrate; cd .. # apply SQL migrations
 cd server; npm run ingest; cd ..     # run one ingestion job in the terminal
 node scripts/ingest-report.mjs       # ingestion proof (PASS/FAIL)
+node scripts/retrieval-proof.mjs     # retrieval proof, no model calls (PASS/FAIL)
+node scripts/detector-report.mjs     # injection detector false positives (PASS/FAIL)
+node scripts/injection-proof.mjs     # injection defence with DeepSeek, off-peak (PASS/FAIL)
+node scripts/chat-proof.mjs          # live chat through the API, off-peak (PASS/FAIL)
 cd server; npm run test:db; cd ..    # database tests (local Postgres)
 node scripts/verify.mjs              # full check before saying "done"
 cd server; npm test                  # server unit tests

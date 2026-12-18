@@ -1,0 +1,119 @@
+legal-rag verification
+
+server: npm run build
+  $ npm.cmd run build
+
+> legal-rag-server@0.1.0 build
+> tsc -p tsconfig.build.json
+
+PASS  server: npm run build
+
+server: npx tsc --noEmit
+  $ npx.cmd tsc --noEmit
+PASS  server: npx tsc --noEmit
+
+server: npm run lint
+  $ npm.cmd run lint
+
+> legal-rag-server@0.1.0 lint
+> eslint src
+
+PASS  server: npm run lint
+
+server: npm test
+  $ npm.cmd test
+
+> legal-rag-server@0.1.0 test
+> vitest run
+
+
+ RUN  v5.1.2 C:/Users/HomePC/Documents/Dev and Design/legal-rag/server
+
+
+ Test Files  11 passed (11)
+      Tests  165 passed (165)
+   Start at  20:13:58
+   Duration  3.99s (import 71%, transform 14%, tests 12%, worker 3%)
+
+    Isolate  11 workers spawned · ~1.16s startup each (spawn + environment, per file)
+             at least ~662ms faster with isolate: false — reuses workers across files instead of one per file
+
+PASS  server: npm test
+
+web: npm run typecheck
+  $ npm.cmd run typecheck
+
+> legal-rag-web@0.0.0 typecheck
+> tsc -b
+
+PASS  web: npm run typecheck
+
+web: npm run lint
+  $ npm.cmd run lint
+
+> legal-rag-web@0.0.0 lint
+> oxlint
+
+PASS  web: npm run lint
+
+web: npm run build
+  $ npm.cmd run build
+
+> legal-rag-web@0.0.0 build
+> tsc -b && vite build
+
+vite v8.4.4 building client environment for production...
+transforming...
+✓ 18 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.45 kB │ gzip:  0.29 kB
+dist/assets/index-DRcM0PtQ.css    2.20 kB │ gzip:  0.88 kB
+dist/assets/index-DaUHTTsz.js   228.56 kB │ gzip: 71.36 kB
+
+✓ built in 220ms
+PASS  web: npm run build
+
+Secret scan: file names
+  Files scanned: 105
+PASS  Secret scan: no .env or *.env.local in the repo
+
+Secret scan: text files
+  Text files scanned: 104
+PASS  Secret scan: no repo text with a credential string
+
+Secret scan: git ignore rules
+PASS  Secret scan: .env files, data/raw and the model cache are ignored by git
+
+Rule scan: PDFs
+PASS  Rule scan: no PDF files in the repo
+
+Rule scan: ports and Redis
+PASS  Rule scan: ports block (compose name, 5442, no container_name, no Redis)
+
+Test isolation: server tests with no settings, no .env, no model cache
+  Hid 1 local env file(s) for this check.
+  $ npm.cmd test
+
+> legal-rag-server@0.1.0 test
+> vitest run
+
+
+ RUN  v5.1.2 C:/Users/HomePC/Documents/Dev and Design/legal-rag/server
+
+
+ Test Files  11 passed (11)
+      Tests  165 passed (165)
+   Start at  20:14:11
+   Duration  2.36s (import 74%, tests 14%, transform 9%, worker 4%)
+
+    Isolate  11 workers spawned · ~591ms startup each (spawn + environment, per file)
+             at least ~338ms faster with isolate: false — reuses workers across files instead of one per file
+
+PASS  Test isolation: server tests with no settings, no .env, no model cache
+
+=== Summary ===
+Checks run: 13
+Result: PASS
+(node:40100) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+(Use `node --trace-deprecation ...` to show where the warning was created)

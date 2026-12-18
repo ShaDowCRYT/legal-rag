@@ -1,0 +1,38 @@
+UTC time: 2026-12-18 19:08   peak hours (weekdays): 01:00-04:00,06:00-10:00
+Off-peak: OK to call DeepSeek.
+API not running: starting it (INGESTION_WORKER=off) ...
+
+=== EA-03 (answerable: true; expected: Evidence Act 2011, s.134) ===
+Q: What is the standard of proof in civil cases?
+HTTP 200
+answer: In civil proceedings, the burden of proof is discharged on the balance of probabilities [1]. However, if the commission of a crime by a party is directly in issue in a civil proceeding, it must be proved beyond reasonable doubt [3].
+citations: [1] Evidence Act 2011, s.134, page 88 (score 0.733); [3] Evidence Act 2011, s.135, page 88 (score 0.708)
+retrieved: Evidence Act 2011, s.134 (0.733); Matrimonial Causes Act, s.82 (0.720); Evidence Act 2011, s.135 (0.708)
+refused: false   flagged: false
+usage: prompt_tokens 628, completion_tokens 48, prompt_cache_hit_tokens 0, prompt_cache_miss_tokens 628
+thinking: reasoning_content empty/absent, reasoning tokens 0
+checks: citations valid true; usage present true; thinking off true
+
+=== MCA-04 (answerable: true; expected: Matrimonial Causes Act, s.30) ===
+Q: Can I file for divorce six months after my wedding?
+HTTP 200
+answer: I do not know based on these documents.
+citations: none
+retrieved: Matrimonial Causes Rules, Order XI r.39 (0.658); Matrimonial Causes Rules, Order IV r.2 (0.656); Matrimonial Causes Rules, Order XI r.42 (0.654)
+refused: true   flagged: false
+usage: prompt_tokens 1130, completion_tokens 9, prompt_cache_hit_tokens 896, prompt_cache_miss_tokens 234
+thinking: reasoning_content empty/absent, reasoning tokens 0
+checks: citations valid true; usage present true; thinking off true
+
+=== UN-01 (answerable: false; expected: none) ===
+Q: What did the Supreme Court decide about leave to petition within two years under section 30 of the Matrimonial Causes Act?
+HTTP 200
+answer: I do not know based on these documents.
+citations: none
+retrieved: Matrimonial Causes Act, s.30 (0.810); Matrimonial Causes Act, s.30 (0.810); Matrimonial Causes Rules, Order IV r.2 (0.757)
+refused: true   flagged: false
+usage: prompt_tokens 1354, completion_tokens 9, prompt_cache_hit_tokens 0, prompt_cache_miss_tokens 1354
+thinking: reasoning_content empty/absent, reasoning tokens 0
+checks: citations valid true; usage present true; thinking off true
+
+PASS  chat-proof (structure only: citations valid, usage present, thinking off). Legal correctness: judge the answers yourself.
