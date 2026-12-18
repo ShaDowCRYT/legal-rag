@@ -41,6 +41,10 @@ const settingsKeys = [
   "CHUNK_OVERLAP_TOKENS",
   "INGESTION_MANIFEST",
   "INGESTION_WORKER",
+  "SIMILARITY_THRESHOLD",
+  "RATE_LIMIT_MAX",
+  "RATE_LIMIT_WINDOW_SECONDS",
+  "TRUST_PROXY_HOPS",
 ];
 
 const sensitiveKeyPattern =
