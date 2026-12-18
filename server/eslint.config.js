@@ -12,4 +12,9 @@ export default [
       "no-console": ["error", { allow: ["warn", "error"] }],
     },
   },
+  {
+    // Command-line tools print their results.
+    files: ["src/cli/**/*.ts"],
+    rules: { "no-console": "off" },
+  },
 ];

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { parsePeakHours } from "./peakHours.js";
+import { DEFAULT_EMBEDDING_MODEL, MODEL_MAX_TOKENS, SPECIAL_TOKENS } from "./limits.js";
 import { assertStartupGuard } from "./startupGuard.js";
 
 // Every environment variable the server reads is listed and validated here.
@@ -7,7 +8,7 @@ import { assertStartupGuard } from "./startupGuard.js";
 
 const optionalPrice = z.coerce.number().nonnegative().optional();
 
-export const envSchema = z.object({
+export const envObjectSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   PORT: z.coerce.number().int().positive().default(3300),
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
@@ -38,9 +39,37 @@ export const envSchema = z.object({
     })
     .optional(),
 
-  // Local embedding model.
-  EMBEDDING_MODEL: z.string().min(1).optional(),
+  // Local embedding model. The project's model is fixed in AGENTS.md.
+  EMBEDDING_MODEL: z.string().min(1).default(DEFAULT_EMBEDDING_MODEL),
   MODEL_CACHE_DIR: z.string().min(1).optional(),
+
+  // Fixed-size chunking (strategy A), measured in tokens of the embedding model.
+  CHUNK_SIZE_TOKENS: z.coerce.number().int().positive().default(400),
+  CHUNK_OVERLAP_TOKENS: z.coerce.number().int().nonnegative().default(50),
+
+  // Ingestion: which manifest to read, and whether this process runs the job worker.
+  INGESTION_MANIFEST: z.string().min(1).default("data/documents.json"),
+  INGESTION_WORKER: z.enum(["on", "off"]).default("on"),
+});
+
+// The model reads at most MODEL_MAX_TOKENS tokens, and 2 of them are the special
+// [CLS] and [SEP] tokens. A fixed-size chunk is overlap + size + 2 tokens.
+export const envSchema = envObjectSchema.superRefine((env, ctx) => {
+  const total = env.CHUNK_SIZE_TOKENS + env.CHUNK_OVERLAP_TOKENS + SPECIAL_TOKENS;
+  if (total > MODEL_MAX_TOKENS) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["CHUNK_SIZE_TOKENS"],
+      message: `CHUNK_SIZE_TOKENS + CHUNK_OVERLAP_TOKENS + ${SPECIAL_TOKENS} must be at most ${MODEL_MAX_TOKENS}`,
+    });
+  }
+  if (env.CHUNK_OVERLAP_TOKENS >= env.CHUNK_SIZE_TOKENS) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["CHUNK_OVERLAP_TOKENS"],
+      message: "CHUNK_OVERLAP_TOKENS must be smaller than CHUNK_SIZE_TOKENS",
+    });
+  }
 });
 
 export type Env = z.infer<typeof envSchema>;

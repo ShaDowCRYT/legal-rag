@@ -36,6 +36,33 @@ describe("loadEnv", () => {
     expect(env.PORT).toBe(3300);
   });
 
+  it("applies chunk-size defaults that fit the 512-token model limit", () => {
+    const env = loadEnv({ DATABASE_URL: goodUrl });
+    expect(env.CHUNK_SIZE_TOKENS + env.CHUNK_OVERLAP_TOKENS + 2).toBeLessThanOrEqual(512);
+    expect(env.EMBEDDING_MODEL).toBe("Snowflake/snowflake-arctic-embed-s");
+  });
+
+  it("accepts CHUNK_SIZE_TOKENS + CHUNK_OVERLAP_TOKENS + 2 = 512 exactly", () => {
+    const env = loadEnv({ DATABASE_URL: goodUrl, CHUNK_SIZE_TOKENS: "460", CHUNK_OVERLAP_TOKENS: "50" });
+    expect(env.CHUNK_SIZE_TOKENS).toBe(460);
+  });
+
+  it("fails when CHUNK_SIZE_TOKENS + CHUNK_OVERLAP_TOKENS does not fit (511 + 2 > 512)", () => {
+    expect(() =>
+      loadEnv({ DATABASE_URL: goodUrl, CHUNK_SIZE_TOKENS: "461", CHUNK_OVERLAP_TOKENS: "50" }),
+    ).toThrow(/CHUNK_SIZE_TOKENS/);
+  });
+
+  it("fails when the overlap is not smaller than the chunk size", () => {
+    expect(() =>
+      loadEnv({ DATABASE_URL: goodUrl, CHUNK_SIZE_TOKENS: "100", CHUNK_OVERLAP_TOKENS: "100" }),
+    ).toThrow(/CHUNK_OVERLAP_TOKENS/);
+  });
+
+  it("fails when INGESTION_WORKER is not on/off", () => {
+    expect(() => loadEnv({ DATABASE_URL: goodUrl, INGESTION_WORKER: "yes" })).toThrow(/INGESTION_WORKER/);
+  });
+
   // Negative controls.
   it("fails when DATABASE_URL is missing", () => {
     expect(() => loadEnv({})).toThrow(/DATABASE_URL/);
