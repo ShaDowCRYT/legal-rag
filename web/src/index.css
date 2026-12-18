@@ -77,3 +77,140 @@ code {
   font-size: 0.85em;
   overflow-wrap: anywhere;
 }
+
+.tabs {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.tab {
+  background: #fff;
+  color: #1a1a1a;
+}
+
+.tab.active {
+  background: #1a1a1a;
+  color: #fff;
+}
+
+.chat-form {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.field {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.9rem;
+}
+
+textarea,
+input,
+select {
+  font: inherit;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid #bbb;
+  border-radius: 6px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.75rem;
+}
+
+.toggle {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  font-size: 0.9rem;
+}
+
+.toggle input {
+  width: auto;
+  margin-top: 0.25rem;
+}
+
+.result {
+  margin-top: 1rem;
+}
+
+.answer {
+  white-space: pre-line;
+}
+
+.cite {
+  padding: 0 0.25rem;
+  margin: 0 0.1rem;
+  font-size: 0.85em;
+  background: #e8eefc;
+  color: #1d3c8f;
+  border: 1px solid #b7c6f0;
+  border-radius: 4px;
+}
+
+.warning {
+  background: #fff4e5;
+  border: 1px solid #f0a030;
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.warning ul {
+  margin: 0.25rem 0 0;
+  padding-left: 1.2rem;
+}
+
+.refused {
+  background: #f3f3f3;
+  border-radius: 6px;
+  padding: 0.75rem;
+}
+
+.source-view {
+  border: 1px solid #b7c6f0;
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+  margin: 0.75rem 0;
+  background: #f7f9ff;
+}
+
+.source-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.source-text {
+  white-space: pre-wrap;
+  font-family: inherit;
+  font-size: 0.9rem;
+  max-height: 20rem;
+  overflow: auto;
+}
+
+.link {
+  background: none;
+  color: #1d3c8f;
+  border: none;
+  padding: 0;
+  text-decoration: underline;
+}
+
+.citations,
+.retrieved {
+  padding-left: 1.2rem;
+}
+
+.badge {
+  margin-left: 0.4rem;
+  font-size: 0.75rem;
+  background: #fde2e1;
+  color: #b00020;
+  border-radius: 4px;
+  padding: 0 0.3rem;
+}
