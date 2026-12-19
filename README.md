@@ -2,7 +2,7 @@
 
 Ask questions about Nigerian legislation and get answers **only** from the text of the law, with citations (Act, section, page). When the documents do not answer the question, the system says so instead of guessing.
 
-**Live demo:** `https://<your-service>.onrender.com` *(placeholder: filled in after deployment; how to deploy: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md))*
+**Live demo:** https://legal-rag-gsfs.onrender.com *(free hosting: after 15 minutes without visitors the service sleeps, so the first page load can take about a minute; how it is deployed: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md))*
 
 This is Part 4 of my Final Graduation Task: a RAG (Retrieval-Augmented Generation) system.
 

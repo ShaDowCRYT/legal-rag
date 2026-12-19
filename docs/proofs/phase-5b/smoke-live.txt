@@ -1,0 +1,15 @@
+node scripts/smoke.mjs --base-url https://legal-rag-gsfs.onrender.com   (Saturday 19 December 2026, 19:53 UTC, off-peak)
+Smoke test: https://legal-rag-gsfs.onrender.com
+ok    GET /health -> {"status":"ok","rss_mb":201.2} (2609 ms)
+      memory at start: rss 201.2 MB
+ok    EA-03 answered with 1 citation(s) (HTTP 200, 2182 ms)
+      question: What is the standard of proof in civil cases?
+      answer: In civil proceedings, the burden of proof is discharged on the balance of probabilities [1].
+      cited: Evidence Act 2011, s.134   expected: Evidence Act 2011, s.134
+ok    GET /v1/chunks/230 -> 200, label "Evidence Act 2011, s.134", 203 characters of text
+ok    UN-04 refused: true (HTTP 200, 1312 ms)
+      answer: I do not know based on these documents.
+ok    GET / -> 200, web page with #root; script /assets/index-CsCoogih.js loads: true
+      memory after the questions: rss 201.7 MB
+
+PASS  smoke: https://legal-rag-gsfs.onrender.com health, answer with citation, chunk, refusal and web page all work
