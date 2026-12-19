@@ -105,6 +105,18 @@ How to use this data to choose the threshold: see ARCHITECTURE.md, "Similarity t
 
 ## Similarity threshold: my decision and why
 
+I decided to keep the similarity threshold at **0.60** as a minimum safety check and rely on the model's ability to recognise when it does not have enough information to answer a question.
+
+From my evaluation, I realised that a single similarity threshold cannot reliably distinguish questions that can be answered from those that cannot. In eval-final-1, answerable questions had top-1 similarity scores between 0.636 and 0.821, while unanswerable questions scored between 0.631 and 0.810. This shows a significant overlap between both groups.
+
+A good example is UN-01, which asks, "What did the Supreme Court decide about section 30?" It scored 0.810 against section 30, even though my collection does not contain any court judgments. The search engine found a passage related to the question, but that passage could not provide the requested information.
+
+Increasing the threshold enough to reject this question would also cause the system to reject many questions it could actually answer. I therefore kept the threshold as a basic filter for unrelated results and allowed the model to handle cases where the retrieved sources do not contain enough information.
+
+This approach worked in my tests: the model refused all 6 unanswerable questions across both runs and every configuration, giving me 54 correct refusals out of 54 rows.
+
+My main takeaway is that a high similarity score does not necessarily mean a retrieved passage contains the answer.
+
 ## Cost and latency *(agent, from query_logs)*
 
 <!-- COST:START -->
