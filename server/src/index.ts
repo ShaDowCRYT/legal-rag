@@ -1,6 +1,7 @@
+import fs from "node:fs";
 import { createApp } from "./app.js";
 import { loadEnv } from "./config/env.js";
-import { loadDotEnv } from "./config/paths.js";
+import { fromRepoRoot, loadDotEnv } from "./config/paths.js";
 import { createPool } from "./db/pool.js";
 import { realIngestionDeps } from "./ingestion/deps.js";
 import { failInterruptedJobs, PgJobStore, startWorker } from "./ingestion/jobs.js";
@@ -48,8 +49,14 @@ if (!provider) log("Answer model not configured (DEEPSEEK_API_KEY, DEEPSEEK_BASE
 const prices = pricesFromEnv(env);
 if (!prices) log("Prices not configured (PRICE_* and PRICE_PEAK_HOURS_UTC): query_logs.cost_usd will be empty.");
 
+// One service, one URL: serve the built web app when it exists (web/dist).
+const webDir = fromRepoRoot("web/dist");
+
 createApp({
-  jobs: new PgJobStore(pool),
+  // Ingestion API only where the worker runs. In production (INGESTION_WORKER=off) the
+  // owner runs ingestion from their own computer, so nobody can queue jobs here.
+  jobs: env.INGESTION_WORKER === "on" ? new PgJobStore(pool) : undefined,
+  webDir: fs.existsSync(webDir) ? webDir : undefined,
   service: {
     chat: {
       embedder: ingestion.getEmbedder,

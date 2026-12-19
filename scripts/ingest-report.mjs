@@ -1,6 +1,8 @@
 // Ingestion proof for legal-rag. Run after an ingestion, from the repo root:
-//   node scripts/ingest-report.mjs
-// Reads the LOCAL database (localhost:5442) and prints, per document and strategy:
+//   node scripts/ingest-report.mjs                                  (local database, localhost:5442)
+//   node scripts/ingest-report.mjs --neon --expect-chunks 1275      (Neon: set $env:DATABASE_URL first)
+// --expect-chunks N: FAIL unless the total number of chunks is exactly N (1,275 locally).
+// Reads the database and prints, per document and strategy:
 // pages, chunks, max/average tokens, split sections, ToC lines skipped, hyphens
 // normalised, headers/footers removed, and chunks per instrument.
 // FAIL if any chunk is over 512 tokens (recounted here with the model's own
@@ -12,6 +14,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { databaseTarget } from "./lib/target.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const envFile = path.join(root, ".env");
@@ -32,18 +35,22 @@ const INSTRUMENT_GROUPS = {
 const failures = [];
 const fail = (message) => failures.push(message);
 
-const url = process.env.DATABASE_URL;
-if (!url) {
-  console.log("FAIL  DATABASE_URL is not set");
+let target;
+try {
+  target = databaseTarget();
+} catch (error) {
+  console.log(`FAIL  ${error.message}`);
   process.exit(1);
 }
-const parsed = new URL(url);
-if (parsed.port !== "5442" || !["localhost", "127.0.0.1"].includes(parsed.hostname)) {
-  console.log("FAIL  This report only runs against the local database on localhost:5442.");
+const e = process.argv.indexOf("--expect-chunks");
+const expectChunks = e >= 0 ? Number(process.argv[e + 1]) : null;
+if (e >= 0 && !Number.isInteger(expectChunks)) {
+  console.log("FAIL  --expect-chunks needs a whole number, e.g. --expect-chunks 1275");
   process.exit(1);
 }
+console.log(`Target: ${target.label}`);
 
-const db = new pg.Client({ connectionString: url });
+const db = new pg.Client({ connectionString: target.url });
 await db.connect();
 
 const { AutoTokenizer, env: hfEnv } = await import(
@@ -149,6 +156,10 @@ try {
   const cache = (await db.query(`SELECT count(*)::int AS n, array_agg(DISTINCT model) AS models FROM embedding_cache`)).rows[0];
   console.log("");
   console.log(`Total chunks: ${totalChunks}   embedding_cache rows: ${cache.n}   models: ${JSON.stringify(cache.models)}`);
+  if (expectChunks !== null) {
+    console.log(`Expected chunks: ${expectChunks} -> ${totalChunks === expectChunks ? "same" : "DIFFERENT"}`);
+    if (totalChunks !== expectChunks) fail(`total chunks ${totalChunks}, expected ${expectChunks}`);
+  }
 
   // Full text of chosen structure-aware chunks, to check against the Acts by hand.
   const show = [
@@ -183,7 +194,7 @@ function printChunk(r) {
 
 console.log("");
 if (failures.length === 0) {
-  console.log("PASS  ingest-report: every chunk fits 512 tokens, has an instrument in its label, comes from law text (not a ToC) and has an embedding");
+  console.log(`PASS  ingest-report (${target.label}): ${expectChunks !== null ? `${expectChunks} chunks as expected; ` : ""}every chunk fits 512 tokens, has an instrument in its label, comes from law text (not a ToC) and has an embedding`);
 } else {
   for (const f of failures) console.log(`FAIL  ${f}`);
   process.exitCode = 1;

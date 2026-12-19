@@ -86,10 +86,10 @@ describe("chat in hybrid mode", () => {
 
   it("uses RETRIEVAL_MODE when the body does not say, and the body when it does", async () => {
     const retriever = new FakeRetriever([chunk({ chunkId: 1 })]);
-    await answerQuestion(deps(retriever).deps, chatBodySchema.parse({ question: "Q?" }));
-    await answerQuestion(deps(retriever, { defaultRetrieval: "hybrid" }).deps, chatBodySchema.parse({ question: "Q?" }));
-    await answerQuestion(deps(retriever, { defaultRetrieval: "hybrid" }).deps, chatBodySchema.parse({ question: "Q?", retrieval: "vector" }));
-    expect(retriever.calls.map((x) => x.mode)).toEqual(["vector", "hybrid", "vector"]);
+    await answerQuestion(deps(retriever).deps, chatBodySchema.parse({ question: "Q?" })); // no setting: hybrid
+    await answerQuestion(deps(retriever, { defaultRetrieval: "vector" }).deps, chatBodySchema.parse({ question: "Q?" }));
+    await answerQuestion(deps(retriever, { defaultRetrieval: "vector" }).deps, chatBodySchema.parse({ question: "Q?", retrieval: "hybrid" }));
+    expect(retriever.calls.map((x) => x.mode)).toEqual(["hybrid", "vector", "hybrid"]);
   });
 
   it("rejects an unknown retrieval mode", () => {

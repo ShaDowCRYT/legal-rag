@@ -1,0 +1,51 @@
+=== Image ===
+legalrag-api: 634MB
+bytes: 163971367   user: node   cmd: ["node","server/dist/index.js"]
+
+=== Cold start: docker run -> first successful /health (container limited to 512 MB, like Render free) ===
+run 1: 5130 ms
+run 2: 2612 ms
+run 3: 3218 ms
+container: 12340797db71 (kept running for the next steps)
+
+=== Memory at start (no question yet; the model loads on the first question) ===
+{"status":"ok","rss_mb":72.3}
+docker stats: 25.8MiB / 512MiB (5.04%)
+
+=== First question after start (model load + retrieval + DeepSeek), timed ===
+HTTP 200
+first question (MCA-04): 10955 ms
+{"status":"ok","rss_mb":225.7}
+
+=== Smoke test (EA-03, UN-04, chunk, web page) ===
+Smoke test: http://localhost:3300
+ok    GET /health -> {"status":"ok","rss_mb":228.7} (177 ms)
+      memory at start: rss 228.7 MB
+ok    EA-03 answered with 1 citation(s) (HTTP 200, 1200 ms)
+      question: What is the standard of proof in civil cases?
+      answer: In civil proceedings, the burden of proof is discharged on the balance of probabilities [1].
+      cited: Evidence Act 2011, s.134   expected: Evidence Act 2011, s.134
+ok    GET /v1/chunks/1505 -> 200, label "Evidence Act 2011, s.134", 203 characters of text
+ok    UN-04 refused: true (HTTP 200, 1255 ms)
+      answer: I do not know based on these documents.
+ok    GET / -> 200, web page with #root; script /assets/index-CsCoogih.js loads: true
+      memory after the questions: rss 229.6 MB
+
+PASS  smoke: http://localhost:3300 health, answer with citation, chunk, refusal and web page all work
+
+=== Memory after loading the model and answering 3 questions ===
+{"status":"ok","rss_mb":229.6}
+docker stats: 124.9MiB / 512MiB (24.40%)
+OOM killed: false   restarts: 0   running: true
+
+=== Server log (container) ===
+legal-rag API listening on port 3300 (similarity threshold 0.6)
+
+query_logs rows written by this run (psql):
+    at    | source | retrieval | strategy  | k |                 question                 | refused |  reason   | retrieval_ms | model_ms | total_ms 
+----------+--------+-----------+-----------+---+------------------------------------------+---------+-----------+--------------+----------+----------
+ 13:44:55 | smoke  | hybrid    | structure | 8 | Can I file for divorce six months after  | t       | model     |         7902 |     2372 |    10280
+ 13:44:57 | smoke  | hybrid    | structure | 8 | What is the standard of proof in civil c | f       |           |          285 |      881 |     1167
+ 13:33:36 | smoke  | hybrid    | structure | 8 | zqx vbnm qwrt plk                        | t       | threshold |         1233 |          |     1234
+(3 rows)
+

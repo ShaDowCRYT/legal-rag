@@ -1,0 +1,76 @@
+# Render Blueprint for legal-rag: ONE web service (API + web app), free plan, Frankfurt.
+# The database is NOT on Render: it is a separate Neon project (Frankfurt, aws-eu-central-1).
+# Reference: https://render.com/docs/blueprint-spec
+#
+# "sync: false" = SET IN THE RENDER DASHBOARD. Render asks for these values when you first
+# create the service from this Blueprint (later Blueprint updates ignore them; change them
+# in the dashboard under Environment). Secrets are never written in this file.
+
+services:
+  - type: web
+    name: legal-rag
+    runtime: docker
+    plan: free # must be explicit: without it Render picks a paid plan
+    region: frankfurt # cannot be changed after creation
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass # deploy a new commit only after the GitHub CI checks pass
+    envVars:
+      # ---- secrets: set in the Render dashboard ----
+      - key: DATABASE_URL # Neon connection string, must end with ?sslmode=require
+        sync: false
+      - key: DEEPSEEK_API_KEY
+        sync: false
+
+      # ---- answer model: set in the Render dashboard (same values as your local .env) ----
+      - key: DEEPSEEK_BASE_URL
+        sync: false
+      - key: ANSWER_MODEL
+        sync: false
+
+      # ---- prices in USD per 1M tokens, from DeepSeek's pricing page (never hardcoded):
+      #      set in the Render dashboard (same values as your local .env) ----
+      - key: PRICE_INPUT_PER_MTOK_PEAK
+        sync: false
+      - key: PRICE_INPUT_PER_MTOK_OFFPEAK
+        sync: false
+      - key: PRICE_CACHE_HIT_PER_MTOK_PEAK
+        sync: false
+      - key: PRICE_CACHE_HIT_PER_MTOK_OFFPEAK
+        sync: false
+      - key: PRICE_OUTPUT_PER_MTOK_PEAK
+        sync: false
+      - key: PRICE_OUTPUT_PER_MTOK_OFFPEAK
+        sync: false
+      - key: PRICE_PEAK_HOURS_UTC
+        sync: false
+
+      # ---- fixed production settings (not secret) ----
+      - key: NODE_ENV
+        value: production # also makes the server require sslmode=require for a remote DATABASE_URL
+      - key: PORT
+        value: "3300" # the project's API port (Render's default would be 10000)
+      - key: TRUST_PROXY_HOPS
+        value: "1" # Render's proxy sits in front of the server (correct client IP for the rate limit)
+      - key: INGESTION_WORKER
+        value: "off" # ingestion runs from the owner's computer against Neon; no ingestion API here
+      - key: RETRIEVAL_MODE
+        value: hybrid # owner decision from the evaluation (hybrid-structure-k8)
+      - key: SIMILARITY_THRESHOLD
+        value: "0.6" # the owner's decision (0.60), EVALUATION.md "Similarity threshold: my decision and why"
+      - key: RATE_LIMIT_MAX
+        value: "20" # questions per client per window
+      - key: RATE_LIMIT_WINDOW_SECONDS
+        value: "600"
+      - key: EMBEDDING_MODEL
+        value: Snowflake/snowflake-arctic-embed-s # must match the model baked into the image
+      - key: MODEL_CACHE_DIR
+        value: .model-cache
+      - key: MODEL_ALLOW_DOWNLOAD
+        value: "false" # the model is inside the image; never download it at run time
+
+      # Not used in production (ingestion only), listed so every variable is accounted for:
+      # CHUNK_SIZE_TOKENS, CHUNK_OVERLAP_TOKENS, INGESTION_MANIFEST -> defaults are fine.
+      # Default request settings are in the code (strategy "structure", k = 8).
+      # REDIS_URL must NOT be set (the startup guard stops the app).

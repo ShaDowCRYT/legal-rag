@@ -1,0 +1,21 @@
+# Only server/ and web/ sources go into the build. Never secrets, data or local builds.
+.git
+.github
+.claude
+.env
+.env.*
+**/.env
+**/.env.*
+*.env.local
+node_modules
+**/node_modules
+**/dist
+*.tsbuildinfo
+.model-cache
+.models
+data
+eval
+docs
+scripts
+*.log
+*.md

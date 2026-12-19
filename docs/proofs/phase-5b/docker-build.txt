@@ -1,0 +1,12 @@
+Build attempts (docker build --progress=plain -t legalrag-api .):
+attempt 1: exit 0 after 515 s
+total seconds: 515
+#18 63.15 model cached, embedding size 384
+size 634MB
+
+#24 exporting attestation manifest sha256:a412cfb01f5007db25c6ce05150d050f5cd1a5beb001b34ac257b5a454467d2a 0.1s done
+#24 exporting manifest list sha256:d17e239b96aa8ae1ee7d72b9765b2d6220fc053542ad4c1d398b264a2f9326f0
+#24 exporting manifest list sha256:d17e239b96aa8ae1ee7d72b9765b2d6220fc053542ad4c1d398b264a2f9326f0 0.1s done
+#24 naming to docker.io/library/legalrag-api:latest
+#24 naming to docker.io/library/legalrag-api:latest 0.4s done
+#24 DONE 52.4s

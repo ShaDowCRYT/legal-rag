@@ -7,7 +7,8 @@ import { clientKeyFromIp, type RateLimiter } from "../query/rateLimit.js";
 import { runChat, type ServiceDeps } from "../query/service.js";
 
 // POST /v1/chat       -> answer a question from the documents (rate limited; every
-//                        valid request writes one query_logs row, source "api")
+//                        valid request writes one query_logs row, source "api", or
+//                        "smoke" with the header X-Query-Source: smoke)
 // GET  /v1/chunks/:id -> the original text of one chunk (for citation pop-ups)
 
 export function chatRouter(deps: {
@@ -43,7 +44,11 @@ export function chatRouter(deps: {
     }
 
     // 3. Answer (and write the query log).
-    const result = await runChat(deps.service, body.data, { source: "api", runId: null, config: null, clientKey });
+    // A smoke test (scripts/smoke.mjs) marks itself with the header X-Query-Source: smoke so its
+    // rows can be told apart in query_logs. Only "smoke" is accepted; anything else is "api"
+    // (a caller can never label itself "eval"). The rate limit applies to smoke tests too.
+    const source = req.get("x-query-source") === "smoke" ? "smoke" : "api";
+    const result = await runChat(deps.service, body.data, { source, runId: null, config: null, clientKey });
     if (result.ok) {
       res.json(result.response);
       return;

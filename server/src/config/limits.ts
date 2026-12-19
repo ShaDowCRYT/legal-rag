@@ -15,5 +15,11 @@ export const EMBEDDING_DIMENSIONS = 384;
 /** For questions only (Phase 2). Documents get NO prefix. */
 export const QUERY_PREFIX = "Represent this sentence for searching relevant passages: ";
 
-/** PROVISIONAL similarity threshold, chosen from the retrieval-proof data (see ARCHITECTURE.md). */
+/** Similarity threshold 0.60: first chosen from the retrieval-proof data, kept as the owner's decision after the evaluation (EVALUATION.md). */
 export const DEFAULT_SIMILARITY_THRESHOLD = 0.6;
+
+// Production defaults for /v1/chat, chosen by the owner from the evaluation
+// (EVALUATION.md: hybrid-structure-k8 was the best configuration).
+export const DEFAULT_RETRIEVAL_MODE = "hybrid" as const;
+export const DEFAULT_STRATEGY = "structure" as const;
+export const DEFAULT_K = 8;

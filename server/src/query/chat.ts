@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DEFAULT_K, DEFAULT_RETRIEVAL_MODE, DEFAULT_STRATEGY } from "../config/limits.js";
 import type { Embedder } from "../ingestion/model.js";
 import { detectInjection, INJECTION_REFUSAL, injectedClaims, postCheck } from "./injection.js";
 import { buildMessages, REFUSAL, type PromptSource } from "./prompt.js";
@@ -16,8 +17,8 @@ import { filtersSchema, RETRIEVAL_MODES, type RetrievalMode, type RetrievedChunk
 
 export const chatBodySchema = z.strictObject({
   question: z.string().trim().min(1).max(1000),
-  strategy: z.enum(["fixed", "structure"]).default("structure"),
-  k: z.number().int().min(1).max(20).default(3),
+  strategy: z.enum(["fixed", "structure"]).default(DEFAULT_STRATEGY),
+  k: z.number().int().min(1).max(20).default(DEFAULT_K),
   filters: filtersSchema.default({ includeTestDocuments: false }),
   /** "vector" or "hybrid"; when absent, RETRIEVAL_MODE from env is used. */
   retrieval: z.enum(RETRIEVAL_MODES).optional(),
@@ -79,7 +80,7 @@ export async function answerQuestionDetailed(
   const retrievalStart = performance.now();
   const embedder = await deps.embedder();
   const embedding = await embedder.embedQuery(request.question);
-  const retrieval: RetrievalMode = request.retrieval ?? deps.defaultRetrieval ?? "vector";
+  const retrieval: RetrievalMode = request.retrieval ?? deps.defaultRetrieval ?? DEFAULT_RETRIEVAL_MODE;
   const chunks = await deps.retriever.retrieve({
     embedding, // the question WITH the query prefix
     strategy: request.strategy,

@@ -13,7 +13,7 @@ export function realIngestionDeps(env: Env, log: (message: string) => void): Ing
     chunkSizeTokens: env.CHUNK_SIZE_TOKENS,
     chunkOverlapTokens: env.CHUNK_OVERLAP_TOKENS,
     getTokenCounter: () => (counter ??= TransformersTokenCounter.create(env.EMBEDDING_MODEL, cacheDir)),
-    getEmbedder: () => (embedder ??= TransformersEmbedder.create(env.EMBEDDING_MODEL, cacheDir)),
+    getEmbedder: () => (embedder ??= TransformersEmbedder.create(env.EMBEDDING_MODEL, cacheDir, env.MODEL_ALLOW_DOWNLOAD === "true")),
     log,
   };
 }

@@ -135,13 +135,36 @@ describe("loadEnv", () => {
       expect.objectContaining({ message: expect.not.stringContaining(secret) }),
     );
   });
-  it("RETRIEVAL_MODE defaults to vector (also when empty) and accepts hybrid", () => {
-    expect(loadEnv({ DATABASE_URL: goodUrl }).RETRIEVAL_MODE).toBe("vector");
-    expect(loadEnv({ DATABASE_URL: goodUrl, RETRIEVAL_MODE: "" }).RETRIEVAL_MODE).toBe("vector");
-    expect(loadEnv({ DATABASE_URL: goodUrl, RETRIEVAL_MODE: "hybrid" }).RETRIEVAL_MODE).toBe("hybrid");
+  it("RETRIEVAL_MODE defaults to hybrid (also when empty) and accepts vector", () => {
+    expect(loadEnv({ DATABASE_URL: goodUrl }).RETRIEVAL_MODE).toBe("hybrid");
+    expect(loadEnv({ DATABASE_URL: goodUrl, RETRIEVAL_MODE: "" }).RETRIEVAL_MODE).toBe("hybrid");
+    expect(loadEnv({ DATABASE_URL: goodUrl, RETRIEVAL_MODE: "vector" }).RETRIEVAL_MODE).toBe("vector");
   });
 
   it("rejects an unknown RETRIEVAL_MODE and names the variable", () => {
     expect(() => loadEnv({ DATABASE_URL: goodUrl, RETRIEVAL_MODE: "bm25" })).toThrow(/RETRIEVAL_MODE/);
+  });
+
+  it("in production a remote DATABASE_URL needs sslmode=require", () => {
+    const neon = "postgres://u" + ":" + "x@ep-a-1.eu-central-1.aws.neon.tech/neondb";
+    expect(loadEnv({ NODE_ENV: "production", DATABASE_URL: neon + "?sslmode=require" }).DATABASE_URL).toContain("sslmode=require");
+    expect(loadEnv({ NODE_ENV: "production", DATABASE_URL: neon + "?sslmode=verify-full" }).NODE_ENV).toBe("production");
+    expect(loadEnv({ DATABASE_URL: neon }).NODE_ENV).toBe("development"); // not production: no rule
+    expect(loadEnv({ NODE_ENV: "production", DATABASE_URL: goodUrl }).NODE_ENV).toBe("production"); // local: no TLS needed
+    // the local database seen from a local Docker container: no TLS needed either
+    expect(loadEnv({ NODE_ENV: "production", DATABASE_URL: "postgres://legalrag@host.docker.internal:5442/legalrag" }).NODE_ENV).toBe("production");
+  });
+
+  // Negative control: the same Neon URL without sslmode, or with sslmode=disable, stops the app.
+  it.each(["", "?sslmode=disable", "?sslmode=prefer"])("production + remote URL with %j is refused (value never printed)", (suffix) => {
+    const neon = "postgres://u" + ":" + "secret-pw@ep-a-1.eu-central-1.aws.neon.tech/neondb" + suffix;
+    expect(() => loadEnv({ NODE_ENV: "production", DATABASE_URL: neon })).toThrow(/DATABASE_URL must include sslmode=require/);
+    expect(() => loadEnv({ NODE_ENV: "production", DATABASE_URL: neon })).toThrow(expect.objectContaining({ message: expect.not.stringContaining("secret-pw") }));
+  });
+
+  it("MODEL_ALLOW_DOWNLOAD defaults to true; the Docker image sets false", () => {
+    expect(loadEnv({ DATABASE_URL: goodUrl }).MODEL_ALLOW_DOWNLOAD).toBe("true");
+    expect(loadEnv({ DATABASE_URL: goodUrl, MODEL_ALLOW_DOWNLOAD: "false" }).MODEL_ALLOW_DOWNLOAD).toBe("false");
+    expect(() => loadEnv({ DATABASE_URL: goodUrl, MODEL_ALLOW_DOWNLOAD: "no" })).toThrow(/MODEL_ALLOW_DOWNLOAD/);
   });
 });

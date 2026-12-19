@@ -41,7 +41,7 @@ async function errorMessage(res: Response): Promise<string> {
 export default function ChatScreen() {
   const [question, setQuestion] = useState('')
   const [strategy, setStrategy] = useState<'structure' | 'fixed'>('structure')
-  const [k, setK] = useState(3)
+  const [k, setK] = useState(8) // production default (evaluation: hybrid-structure-k8)
   const [categories, setCategories] = useState('')
   const [dateFrom, setDateFrom] = useState('')
   const [dateTo, setDateTo] = useState('')

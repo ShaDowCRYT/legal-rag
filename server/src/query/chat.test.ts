@@ -22,8 +22,8 @@ function deps(over: Partial<ChatDeps> & { retriever: ChatDeps["retriever"] }): C
 const ask = (question: string, over: object = {}) => chatBodySchema.parse({ question, ...over });
 
 describe("request body (Zod)", () => {
-  it("applies the defaults: structure, k = 3, test documents excluded", () => {
-    expect(ask("Q?")).toEqual({ question: "Q?", strategy: "structure", k: 3, filters: { includeTestDocuments: false } });
+  it("applies the production defaults: structure, k = 8, test documents excluded", () => {
+    expect(ask("Q?")).toEqual({ question: "Q?", strategy: "structure", k: 8, filters: { includeTestDocuments: false } });
   });
 
   it.each([

@@ -1,0 +1,16 @@
+Target: local database (localhost:5442)
+Postgres version: 18.7 (Debian 18.7-1.pgdg13+5)
+pgvector version: 1.0.0
+ok    pgvector is installed
+ok    pgvector is 0.8.0 or newer (needed for iterative index scans)
+ok    cosine distance of two perpendicular vectors = 1 (expected 1)
+ok    HNSW index with vector_cosine_ops (m = 16, ef_construction = 64) created
+ok    SET LOCAL hnsw.iterative_scan = strict_order -> strict_order
+ok    the HNSW index is used for ORDER BY embedding <=> ... LIMIT
+ok    nearest two to [1,0,0] through the index: 1, 2 (expected 1, 2)
+ok    negative control: SET LOCAL hnsw.iterative_scan = nonsense_value is rejected (the setting is real)
+ok    'english' config keeps s.17, stems deserted/desertion to desert, drops "the": ["desert","s.17"]
+ok    full-text search (GIN, @@, ts_rank_cd) finds rows 2, 3 (expected 2, 3)
+ok    fresh connection, SET LOCAL before the first vector query is applied: iterative_scan = relaxed_order (expected relaxed_order)
+
+PASS  check-db: local database (localhost:5442) supports everything legal-rag uses (pgvector, HNSW cosine, iterative scans, full-text search)

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { parsePeakHours } from "./peakHours.js";
-import { DEFAULT_EMBEDDING_MODEL, DEFAULT_SIMILARITY_THRESHOLD, MODEL_MAX_TOKENS, SPECIAL_TOKENS } from "./limits.js";
-import { assertStartupGuard } from "./startupGuard.js";
+import { DEFAULT_EMBEDDING_MODEL, DEFAULT_RETRIEVAL_MODE, DEFAULT_SIMILARITY_THRESHOLD, MODEL_MAX_TOKENS, SPECIAL_TOKENS } from "./limits.js";
+import { assertStartupGuard, isLocalHost } from "./startupGuard.js";
 
 // Every environment variable the server reads is listed and validated here.
 // Values that only later phases need are optional for now.
@@ -51,19 +51,24 @@ export const envObjectSchema = z.object({
   INGESTION_MANIFEST: z.string().min(1).default("data/documents.json"),
   INGESTION_WORKER: z.enum(["on", "off"]).default("on"),
 
-  // Retrieval for /v1/chat when the request does not say: "vector" (baseline) or "hybrid".
-  RETRIEVAL_MODE: z.enum(["vector", "hybrid"]).default("vector"),
+  // Retrieval for /v1/chat when the request does not say: "vector" or "hybrid" (default,
+  // chosen from the evaluation).
+  RETRIEVAL_MODE: z.enum(["vector", "hybrid"]).default(DEFAULT_RETRIEVAL_MODE),
 
   // Chat (Phase 2).
   // If the best retrieved chunk's cosine SIMILARITY is below this, the answer is
   // "I do not know based on these documents." and the model is not called.
-  // The default is PROVISIONAL (see ARCHITECTURE.md); the owner picks the final value.
+  // The default 0.60 is the owner's decision (EVALUATION.md, "Similarity threshold: my decision and why").
   SIMILARITY_THRESHOLD: z.coerce.number().min(0).max(1).default(DEFAULT_SIMILARITY_THRESHOLD),
   // Postgres-based rate limit on POST /v1/chat: RATE_LIMIT_MAX questions per window per client.
   RATE_LIMIT_MAX: z.coerce.number().int().positive().default(20),
   RATE_LIMIT_WINDOW_SECONDS: z.coerce.number().int().min(1).max(86_400).default(600),
   // Proxies in front of the server (0 locally, 1 on Render), so the client IP is right.
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
+
+  // "false" in the Docker image: the embedding model is baked in at build time, so the
+  // server must never download it (a missing model fails loudly instead of downloading).
+  MODEL_ALLOW_DOWNLOAD: z.enum(["true", "false"]).default("true"),
 });
 
 
@@ -116,5 +121,23 @@ export function loadEnv(source: Record<string, string | undefined>): Env {
     const names = [...new Set(parsed.error.issues.map((issue) => issue.path.join(".")))];
     throw new Error(`Invalid environment variables: ${names.join(", ")}`);
   }
+  assertProductionDatabaseSsl(parsed.data);
   return parsed.data;
+}
+
+/**
+ * In production a remote DATABASE_URL (for example Neon) must ask for TLS with
+ * sslmode=require (or verify-ca / verify-full). The local database never needs it.
+ */
+export function assertProductionDatabaseSsl(env: Pick<Env, "NODE_ENV" | "DATABASE_URL">): void {
+  if (env.NODE_ENV !== "production") return;
+  const url = new URL(env.DATABASE_URL);
+  const host = url.hostname.toLowerCase();
+  // host.docker.internal = this computer, seen from inside a local Docker container
+  // (testing the production image against the local database). It never exists on Render.
+  if (isLocalHost(host) || host === "host.docker.internal") return;
+  const mode = url.searchParams.get("sslmode");
+  if (!mode || !["require", "verify-ca", "verify-full"].includes(mode)) {
+    throw new Error("DATABASE_URL must include sslmode=require in production (hosted Postgres such as Neon).");
+  }
 }

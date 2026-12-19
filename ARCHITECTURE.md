@@ -130,7 +130,7 @@ Sources: the pgvector 1.0.0 README ("Filtering", "Troubleshooting: Why are there
 
 ### Similarity threshold: how to choose the final value
 
-`SIMILARITY_THRESHOLD` (0 to 1) decides when the system refuses **without calling the model**. The current default **0.60 is provisional**. It was chosen from `scripts/retrieval-proof.mjs`: the lowest top-1 similarity of any of the 30 evaluation questions was 0.631, so 0.60 refuses only questions that are far from every document. With the current data it does NOT separate answerable from unanswerable questions: their top-1 ranges overlap almost completely (structure: answerable 0.636 to 0.821, unanswerable 0.631 to 0.810). For now the model's own "I do not know" does that work.
+`SIMILARITY_THRESHOLD` (0 to 1) decides when the system refuses **without calling the model**. The default **0.60** was first chosen as a provisional value; after the evaluation the owner kept it as the final value (EVALUATION.md, "Similarity threshold: my decision and why"). It was chosen from `scripts/retrieval-proof.mjs`: the lowest top-1 similarity of any of the 30 evaluation questions was 0.631, so 0.60 refuses only questions that are far from every document. With the current data it does NOT separate answerable from unanswerable questions: their top-1 ranges overlap almost completely (structure: answerable 0.636 to 0.821, unanswerable 0.631 to 0.810). For now the model's own "I do not know" does that work.
 
 To choose the final value from the evaluation results:
 
@@ -183,7 +183,7 @@ Code in `server/src/eval/`, scripts in `scripts/`. Method details (matching rule
 
 ## Phase 5A: hybrid search
 
-`RETRIEVAL_MODE` (env) chooses the default: `vector` (the default, unchanged since Phase 2) or `hybrid`. A request can override it with the optional body field `"retrieval": "vector" | "hybrid"`. Every `query_logs` row records the mode used (column `retrieval`, migration 004).
+`RETRIEVAL_MODE` (env) chooses the default: `hybrid` (the default since Phase 5B, chosen by the owner from the evaluation) or `vector` (the Phase 2 baseline). With no `strategy` or `k` in the request, `/v1/chat` uses `structure` and k = 8 (the best evaluation configuration, hybrid-structure-k8; constants in `server/src/config/limits.ts`). A request can override it with the optional body field `"retrieval": "vector" | "hybrid"`. Every `query_logs` row records the mode used (column `retrieval`, migration 004).
 
 Hybrid search combines two ranked lists of chunks, built in ONE SQL query (`HYBRID_SQL` in `server/src/query/retrieve.ts`):
 
@@ -265,3 +265,41 @@ This is a known property of RRF with a broad keyword list. It is reported, not t
 - `scripts/verify-run.mjs --run-id <id>` compares each result's question with `eval/questions.json`: the verified flag, the question text, `expected_citations` and the expected answer. When everything matches, it writes `VERIFIED.txt`, removes `DRAFT-UNVERIFIED-QUESTIONS.txt` and sets `"draft": false` in `summary.json`. If anything differs, it lists the differences and changes nothing. It never edits `results.jsonl` or `marking.csv`.
 - `scripts/eval-report.mjs --run-id <id>` fills three marked blocks of EVALUATION.md from `results.jsonl` and `query_logs`: THRESHOLD-DATA, INJECTION and COST. It never touches text outside its markers.
 - `run-eval.mjs --carry-marks-from <old-run-id>` copies the owner's marks from an older run, only when the result is the same: the same question, strategy and k, the exact same answer text, and the exact same cited labels in the same order. Every row of the new `marking.csv` says where its marks came from (`mark_source`: `carried from <run-id>` or `new`). `eval-summary.mjs` reports how many marks were carried and how many are new.
+
+## Phase 5B: deployment
+
+Production setup:
+- **One Render web service** (free plan, Frankfurt), built from `Dockerfile` and described in `render.yaml`.
+- **One Neon database** (Postgres 18, Frankfurt, `aws-eu-central-1`).
+- The step-by-step guide is in `docs/DEPLOYMENT.md`.
+
+**One service, one URL.** The server also serves the built web app (`web/dist`):
+- every GET outside `/v1` and `/health` returns a file or `index.html`;
+- unknown `/v1` paths stay JSON 404s;
+- the page and the API share one origin, so CORS is not needed and not enabled.
+
+**The image** (multi-stage, Node 24, non-root `node` user):
+- **Production dependencies only.** These files the server never loads are removed: the browser ONNX runtime (`onnxruntime-web`) and the onnxruntime binaries for other platforms.
+- **The model is baked in.** The embedding model is downloaded at build time by the server's own code. At run time `MODEL_ALLOW_DOWNLOAD=false`, so a cold start never downloads it.
+- **No secrets** (`.dockerignore` excludes every `.env`), no PDFs, no data.
+- **Size:** measured at 634 MB.
+
+**Production rules:**
+- With `NODE_ENV=production`, a remote `DATABASE_URL` must have `sslmode=require` (`assertProductionDatabaseSsl`).
+- `INGESTION_WORKER=off` also removes the `/v1/ingestion` routes, so nobody can queue jobs on the live server; ingestion runs from the owner's computer against Neon.
+- `TRUST_PROXY_HOPS=1` (Render's proxy), so the rate limit sees the real client IP.
+
+**Neon and pgvector 0.8.7.** Locally we run pgvector 1.0.0; Neon offers 0.8.7. Nothing we use needs 1.0:
+- HNSW and `vector_cosine_ops` are older than 0.8;
+- iterative index scans arrived in 0.8.0 (1.0.0 only switched them on by default);
+- `retrieve.ts` always sets `hnsw.iterative_scan` itself, so the setting is the same on both;
+- full-text search is core Postgres.
+
+`scripts/check-db.mjs --neon` tests each feature on the real Neon database, including a negative control.
+
+**Memory and cold start** (measured locally in the production image, limited to 512 MB):
+- **Memory:** about 72 MB RSS before the first question. After loading the model and answering 3 questions: about 230 MB RSS (`docker stats`: about 125 MiB).
+- **Start:** the server answers `/health` 2–3 s after `docker run`, and loads the model on the first question, in about 1.2–1.7 s.
+- **On Render:** a free service sleeps after 15 minutes without traffic, and waking takes about one minute (Render docs). So the first visitor after a quiet period waits; later requests are fast.
+
+**Smoke tests.** `scripts/smoke.mjs --base-url <url>` sends `X-Query-Source: smoke`. Those requests are logged with source `smoke` (migration 005). Any other value is logged as `api`, so nobody can pose as the evaluation.

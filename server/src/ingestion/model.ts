@@ -77,9 +77,11 @@ export class FakeEmbedder implements Embedder {
 
 type Transformers = typeof import("@huggingface/transformers");
 
-async function loadTransformers(cacheDir: string | undefined): Promise<Transformers> {
+async function loadTransformers(cacheDir: string | undefined, allowDownload = true): Promise<Transformers> {
   const transformers = await import("@huggingface/transformers");
   if (cacheDir) transformers.env.cacheDir = cacheDir;
+  // false in the Docker image: use only the model baked in at build time.
+  transformers.env.allowRemoteModels = allowDownload;
   return transformers;
 }
 
@@ -107,8 +109,8 @@ export class TransformersEmbedder implements Embedder {
     readonly model: string,
     private readonly extractor: (texts: string[], options: object) => Promise<{ tolist: () => number[][] }>,
   ) {}
-  static async create(model: string, cacheDir?: string): Promise<TransformersEmbedder> {
-    const { pipeline } = await loadTransformers(cacheDir);
+  static async create(model: string, cacheDir?: string, allowDownload = true): Promise<TransformersEmbedder> {
+    const { pipeline } = await loadTransformers(cacheDir, allowDownload);
     const extractor = await pipeline("feature-extraction", model, { dtype: "q8" });
     return new TransformersEmbedder(model, extractor as never);
   }

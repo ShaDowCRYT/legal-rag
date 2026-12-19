@@ -1,6 +1,6 @@
 # AGENTS.md: read this first in every session
 
-Current phase: 5A
+Current phase: 5B
 
 ## Purpose
 
@@ -69,7 +69,7 @@ i. Commands for the owner must work in Windows PowerShell (no `grep`; use `Selec
 
 - `POST /v1/chat` and `GET /v1/chunks/:id` (code in `server/src/query/`, routes in `server/src/routes/chat.ts`). Questions are embedded WITH the query prefix.
 - Retrieval: ONE SQL query does the vector search and every filter (`retrieve.ts`). Test documents are excluded unless `includeTestDocuments` is true. Scores are SIMILARITY = 1 - cosine distance (`toSimilarity()` is the only conversion). `SET LOCAL hnsw.iterative_scan = strict_order` on every query.
-- `SIMILARITY_THRESHOLD` (default 0.6, PROVISIONAL; the owner picks the final value): below it, refuse WITHOUT calling the model.
+- `SIMILARITY_THRESHOLD` (default 0.60, the owner's final decision in Phase 5B; see EVALUATION.md): below it, refuse WITHOUT calling the model.
 - Injection defence (`injection.ts`, `prompt.ts`): untrusted `<source>` blocks with `&<>` escaped, detector flags (never drops), post-check of citations and planted claims. Do not weaken these without a test.
 - Rate limit: Postgres table `rate_limits`, keyed by a hash of the client IP; 429 with Retry-After; fails CLOSED (503) on a database error.
 - Proof scripts: `retrieval-proof.mjs` and `detector-report.mjs` (free), `injection-proof.mjs` and `chat-proof.mjs` (call DeepSeek; they stop in peak hours).
@@ -89,12 +89,20 @@ i. Commands for the owner must work in Windows PowerShell (no `grep`; use `Selec
 
 ## Hybrid search and run tools (Phase 5A)
 
-- `RETRIEVAL_MODE` env: `vector` (DEFAULT, do not change it) or `hybrid`; optional body field `retrieval` overrides it. `query_logs.retrieval` records the mode (migration 004).
+- `RETRIEVAL_MODE` env: `hybrid` (DEFAULT since Phase 5B, owner decision from the evaluation) or `vector`; request defaults strategy `structure`, k = 8 (`server/src/config/limits.ts`); optional body field `retrieval` overrides it. `query_logs.retrieval` records the mode (migration 004).
 - Hybrid (`HYBRID_SQL` in `retrieve.ts`): one SQL query, every filter in one `base` step used by both lists. Vector list (question WITH prefix) + keyword list (provision references from `references.ts` matched on stored `metadata.refs`/`instrument`, then full-text search on the generated `search_tsv` column, 'english' config, OR query, `ts_rank_cd`), question WITHOUT prefix. Fused by RRF k=60 (`fusion.ts`); named-provision matches are pinned first. Threshold = highest vector similarity among the final chunks.
 - `scripts/verify-run.mjs --run-id <id>`: checks results against eval/questions.json; on a match writes VERIFIED.txt, removes the DRAFT file, sets `draft: false`. Never edits results.jsonl or marking.csv.
 - `scripts/eval-report.mjs --run-id <id>`: fills the THRESHOLD-DATA, INJECTION and COST markers in EVALUATION.md only.
 - `run-eval.mjs`: `--configs hybrid` (hybrid-fixed-k3/k8, hybrid-structure-k3/k8); no `--configs` = the Phase 4 vector set. `--carry-marks-from <run>` copies marks only for an identical answer + cited labels (same question, strategy, k); column `mark_source`; setting saved in `run-meta.json`.
 - `eval-summary.mjs --marker RESULTS-HYBRID` writes the hybrid table into its own block; it reports carried vs new marks.
+
+## Deployment (Phase 5B)
+
+- Target: ONE Render web service (free, Frankfurt, `render.yaml`, Docker) serving API + web app (`web/dist`), and a separate Neon database (Frankfurt, aws-eu-central-1, Postgres 18, pgvector 0.8.7). The agent never deploys or creates Render/Neon resources.
+- `Dockerfile`: multi-stage, Node 24, production dependencies only, non-root `node` user, embedding model downloaded at BUILD time into `/app/.model-cache`; `MODEL_ALLOW_DOWNLOAD=false` at run time.
+- Production: `NODE_ENV=production` requires `sslmode=require` on a remote DATABASE_URL (`assertProductionDatabaseSsl` in `env.ts`); `INGESTION_WORKER=off` also unmounts `/v1/ingestion`; `TRUST_PROXY_HOPS=1`; no CORS (one origin).
+- `/health` returns `{status, rss_mb}`. Smoke requests send `X-Query-Source: smoke` and are logged with source `smoke` (migration 005); no other label is accepted.
+- Proof scripts touch only the local database unless given `--neon` (then only `*.neon.tech` with `sslmode=require`): `check-db.mjs --neon`, `ingest-report.mjs --neon --expect-chunks 1275` (`scripts/lib/target.mjs`).
 
 ## Useful commands (PowerShell, from the repo root)
 
@@ -117,6 +125,9 @@ node scripts/verify-run.mjs --run-id <id>    # remove the DRAFT label once quest
 node scripts/eval-report.mjs --run-id <id>   # fill threshold, injection and cost blocks
 node scripts/run-eval.mjs --dry-run --configs hybrid   # hybrid evaluation, fake model (free)
 cd server; npm run test:db; cd ..    # database tests (local Postgres)
+docker build -t legalrag-api .       # production image (API + web app + model)
+node scripts/smoke.mjs --base-url http://localhost:3300   # smoke test a running server (PASS/FAIL)
+node scripts/check-db.mjs --neon     # Neon feature check ($env:DATABASE_URL = Neon URL first)
 node scripts/verify.mjs              # full check before saying "done"
 cd server; npm test                  # server unit tests
 ```

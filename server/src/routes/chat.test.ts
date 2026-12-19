@@ -220,3 +220,35 @@ describe("query logs (Phase 3)", () => {
     expect(errors.at(-1)).not.toContain("A private question");
   });
 });
+
+describe("smoke test source (Phase 5B)", () => {
+  const postWithSource = (value: string) =>
+    fetch(`${base}/v1/chat`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-query-source": value },
+      body: JSON.stringify({ question: "Can I divorce in year one?", k: 1 }),
+    });
+
+  it('the header X-Query-Source: smoke logs the row with source "smoke"', async () => {
+    limiter.decision = { allowed: true };
+    provider = new FakeAnswerProvider("Leave is needed [1].");
+    logger.rows = [];
+    expect((await postWithSource("smoke")).status).toBe(200);
+    expect(logger.rows.map((r) => r.source)).toEqual(["smoke"]);
+  });
+
+  // Negative controls: no other label is accepted, so a caller cannot pose as the evaluation.
+  it.each(["eval", "SMOKE ", "api"])('X-Query-Source: %j is logged as "api"', async (value) => {
+    limiter.decision = { allowed: true };
+    provider = new FakeAnswerProvider("Leave is needed [1].");
+    logger.rows = [];
+    await postWithSource(value);
+    expect(logger.rows.map((r) => r.source)).toEqual(["api"]);
+  });
+
+  it("the rate limit applies to smoke tests too", async () => {
+    limiter.decision = { allowed: false, retryAfterSeconds: 5 };
+    expect((await postWithSource("smoke")).status).toBe(429);
+    limiter.decision = { allowed: true };
+  });
+});

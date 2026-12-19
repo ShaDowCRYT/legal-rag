@@ -1,0 +1,12 @@
+node scripts/ingest-report.mjs --expect-chunks 1275   (local; summary lines)
+Target: local database (localhost:5442)
+Total chunks: 1275   embedding_cache rows: 1701   models: ["Snowflake/snowflake-arctic-embed-s"]
+Expected chunks: 1275 -> same
+PASS  ingest-report (local database (localhost:5442)): 1275 chunks as expected; every chunk fits 512 tokens, has an instrument in its label, comes from law text (not a ToC) and has an embedding
+
+Negative control: node scripts/ingest-report.mjs --expect-chunks 1274
+Expected chunks: 1274 -> DIFFERENT
+FAIL  total chunks 1275, expected 1274
+
+Negative control: node scripts/check-db.mjs --neon   (with the LOCAL DATABASE_URL)
+FAIL  --neon was given, but DATABASE_URL is not a Neon host (*.neon.tech). Set $env:DATABASE_URL to the Neon URL in this terminal first.

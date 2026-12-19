@@ -14,14 +14,14 @@ import { asProviderError } from "./provider.js";
 // the Postgres error code only.
 
 export type LogContext = {
-  source: "api" | "eval";
+  source: "api" | "eval" | "smoke";
   runId: string | null;
   config: string | null;
   clientKey: string | null;
 };
 
 export type QueryLogRow = {
-  source: "api" | "eval";
+  source: "api" | "eval" | "smoke";
   runId: string | null;
   config: string | null;
   question: string;
