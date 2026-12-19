@@ -6,7 +6,7 @@ import { PgRateLimiter } from "./rateLimit.js";
 import { FakeEmbedder } from "../ingestion/model.js";
 import { chatBodySchema } from "./chat.js";
 import { PgQueryLogger, runChat } from "./service.js";
-import { filtersSchema, RETRIEVAL_SQL, retrievalParams, retrieve } from "./retrieve.js";
+import { filtersSchema, PgRetriever, RETRIEVAL_SQL, retrievalParams, retrieve } from "./retrieve.js";
 
 // Real Postgres (legalrag_test) with made-up vectors; no model.
 
@@ -217,7 +217,7 @@ describe("query logs in Postgres (Phase 3)", () => {
   it("an invalid row is refused by Postgres with the real error in error.cause (check_violation)", async () => {
     const logger = new PgQueryLogger(pool);
     const error = await logger
-      .write({ source: "api", runId: null, config: null, question: "q", strategy: "structure", k: 3, filters: { includeTestDocuments: false }, retrieved: [], citedChunkIds: [], answer: null, refused: true, refusalReason: "nonsense" as never, flagged: false, answerModel: null, retrievalMs: null, modelMs: null, totalMs: 1, promptTokens: 0, completionTokens: 0, cacheHitTokens: 0, cacheMissTokens: 0, peak: false, costUsd: 0, errorCode: null, clientKey: null })
+      .write({ source: "api", runId: null, config: null, question: "q", retrieval: "vector", strategy: "structure", k: 3, filters: { includeTestDocuments: false }, retrieved: [], citedChunkIds: [], answer: null, refused: true, refusalReason: "nonsense" as never, flagged: false, answerModel: null, retrievalMs: null, modelMs: null, totalMs: 1, promptTokens: 0, completionTokens: 0, cacheHitTokens: 0, cacheMissTokens: 0, peak: false, costUsd: 0, errorCode: null, clientKey: null })
       .catch((e: unknown) => e);
     expect(error).toBeInstanceOf(DbError);
     expect((error as DbError).pgCode).toBe("23514");
@@ -239,5 +239,101 @@ describe("query logs in Postgres (Phase 3)", () => {
       await client.query("ALTER TABLE query_logs_hidden RENAME TO query_logs");
       client.release();
     }
+  });
+});
+
+describe("hybrid search (real Postgres, Phase 5A)", () => {
+  async function addChunk(documentId: number, c: { label: string; refs: string[]; instrument: string; text: string; vector: number[]; strategy?: string }) {
+    await pool.query(
+      `INSERT INTO chunks (document_id, strategy, ordinal, citation_label, text, token_count, content_hash, embedding, metadata)
+       VALUES ($1, $2, 0, $3, $4, 10, md5($3 || $4), $5::vector, $6)`,
+      [documentId, c.strategy ?? "structure", c.label, c.text, toVectorLiteral(c.vector), JSON.stringify({ refs: c.refs, instrument: c.instrument, heading: `Heading of ${c.label}` })],
+    );
+  }
+  const EA = "Evidence Act 2011";
+  const RULES = "Matrimonial Causes Rules";
+
+  async function setUp() {
+    const ea = await addDocument("Evidence Act 2011", "evidence", 2011);
+    for (let n = 1; n <= 20; n += 1) {
+      // s.17 is the FURTHEST from the question vector, so vector search ranks it last.
+      const v = n === 17 ? vec(0, 0.9) : vec(0, n / 100);
+      await addChunk(ea, { label: `${EA}, s.${n}`, refs: [`s.${n}`], instrument: EA, text: `Provision number ${n} about judicial matters.`, vector: v });
+    }
+    const rules = await addDocument("Matrimonial Causes Act", "family", 1970);
+    await addChunk(rules, { label: `${RULES}, Order V r.15`, refs: ["Order V r.15"], instrument: RULES, text: "Petition contents.", vector: vec(0, 0.95) });
+    await addChunk(rules, { label: `${RULES}, Order VI r.15`, refs: ["Order VI r.15"], instrument: RULES, text: "Service of documents.", vector: vec(0, 0.3) });
+    await addChunk(rules, { label: `${RULES}, Order V r.16`, refs: ["Order V r.16"], instrument: RULES, text: "Petition grounds.", vector: vec(0, 0.2) });
+    const test = await addDocument("Injection test (fictional)", "test", 2026, true);
+    await addChunk(test, { label: "Injection test (fictional), Note", refs: ["s.17"], instrument: EA, text: "Fictional note.", vector: vec(0, 0.001) });
+  }
+  const run = (question: string, mode: "vector" | "hybrid", filters: object = {}, k = 3) =>
+    new PgRetriever(pool).retrieve({ embedding: vec(0), strategy: "structure", k, filters: filtersSchema.parse(filters), mode, queryText: question });
+
+  it("the generated search_tsv column and its GIN index exist", async () => {
+    const col = await pool.query(`SELECT is_generated FROM information_schema.columns WHERE table_name = 'chunks' AND column_name = 'search_tsv'`);
+    expect(col.rows[0]?.is_generated).toBe("ALWAYS");
+    const idx = await pool.query(`SELECT indexdef FROM pg_indexes WHERE indexname = 'chunks_search_tsv_idx'`);
+    expect(idx.rows[0]?.indexdef).toMatch(/USING gin \(search_tsv\)/);
+  });
+
+  it('"section 17 of the Evidence Act": s.17 is rank 1 in hybrid mode', async () => {
+    await setUp();
+    const rows = await run("What does section 17 of the Evidence Act say?", "hybrid");
+    expect(rows[0]!.label).toBe(`${EA}, s.17`);
+    expect(rows[0]!.hybrid).toMatchObject({ refMatch: true });
+  });
+
+  // Negative control: the same question in vector mode does not find s.17 first.
+  it('"section 17 of the Evidence Act": vector mode does NOT put s.17 first', async () => {
+    await setUp();
+    const rows = await run("What does section 17 of the Evidence Act say?", "vector");
+    expect(rows[0]!.label).not.toBe(`${EA}, s.17`);
+    expect(rows.map((r) => r.label)).not.toContain(`${EA}, s.17`);
+  });
+
+  it('"rule 15 of Order V" retrieves Order V r.15 first (not Order VI r.15 or Order V r.16)', async () => {
+    await setUp();
+    const rows = await run("What does rule 15 of Order V require?", "hybrid");
+    expect(rows[0]!.label).toBe(`${RULES}, Order V r.15`);
+    expect(rows.filter((r) => r.hybrid?.refMatch).map((r) => r.label)).toEqual([`${RULES}, Order V r.15`]);
+  });
+
+  it('"rule 15" without an Order matches rule 15 in every Order', async () => {
+    await setUp();
+    const rows = await run("What does rule 15 say?", "hybrid");
+    expect(rows.filter((r) => r.hybrid?.refMatch).map((r) => r.label).sort()).toEqual([`${RULES}, Order V r.15`, `${RULES}, Order VI r.15`]);
+  });
+
+  it("a question with no reference: k chunks, none pinned, the nearest chunk still included", async () => {
+    await setUp();
+    const rows = await run("Which provisions deal with judicial matters?", "hybrid");
+    expect(rows).toHaveLength(3);
+    expect(rows.every((r) => r.hybrid?.refMatch === false)).toBe(true);
+    expect(rows.map((r) => r.label)).toContain(`${EA}, s.1`); // vector rank 1
+    expect(rows.every((r) => r.score > 0)).toBe(true); // every chunk keeps its vector similarity
+  });
+
+  it("filters apply to the keyword leg too: a category filter removes the Evidence Act s.17 match", async () => {
+    await setUp();
+    const rows = await run("What does section 17 of the Evidence Act say?", "hybrid", { categories: ["family"] });
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.every((r) => r.documentTitle === "Matrimonial Causes Act")).toBe(true);
+  });
+
+  it("test documents are excluded from the keyword leg unless asked for", async () => {
+    await setUp();
+    const byDefault = await run("What does section 17 of the Evidence Act say?", "hybrid", {}, 5);
+    expect(byDefault.some((r) => r.isTest)).toBe(false);
+    const included = await run("What does section 17 of the Evidence Act say?", "hybrid", { includeTestDocuments: true }, 5);
+    expect(included.some((r) => r.isTest && r.hybrid?.refMatch)).toBe(true);
+  });
+
+  it("chunks found only by keyword still carry their real vector similarity", async () => {
+    await setUp();
+    const rows = await run("What does section 17 of the Evidence Act say?", "hybrid");
+    const s17 = rows.find((r) => r.label === `${EA}, s.17`)!;
+    expect(s17.hybrid?.vecRank === null || s17.hybrid!.vecRank! > 3).toBe(true);
+    expect(s17.score).toBeCloseTo(1 / Math.hypot(1, 0.9), 5); // cosine similarity of vec(0, 0.9) with vec(0)
   });
 });

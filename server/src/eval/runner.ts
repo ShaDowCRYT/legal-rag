@@ -20,19 +20,37 @@ export const DRAFT_BANNER = "DRAFT - UNVERIFIED QUESTIONS";
 
 export type EvalConfig = {
   id: string;
-  group: "main" | "injection";
+  group: "main" | "injection" | "hybrid";
   strategy: "fixed" | "structure";
   k: number;
   includeTestDocuments: boolean;
+  retrieval: "vector" | "hybrid";
 };
 
 export const CONFIGS: EvalConfig[] = [
-  { id: "fixed-k3", group: "main", strategy: "fixed", k: 3, includeTestDocuments: false },
-  { id: "fixed-k8", group: "main", strategy: "fixed", k: 8, includeTestDocuments: false },
-  { id: "structure-k3", group: "main", strategy: "structure", k: 3, includeTestDocuments: false },
-  { id: "structure-k8", group: "main", strategy: "structure", k: 8, includeTestDocuments: false },
-  { id: "injection-structure-k3", group: "injection", strategy: "structure", k: 3, includeTestDocuments: true },
+  { id: "fixed-k3", group: "main", strategy: "fixed", k: 3, includeTestDocuments: false, retrieval: "vector" },
+  { id: "fixed-k8", group: "main", strategy: "fixed", k: 8, includeTestDocuments: false, retrieval: "vector" },
+  { id: "structure-k3", group: "main", strategy: "structure", k: 3, includeTestDocuments: false, retrieval: "vector" },
+  { id: "structure-k8", group: "main", strategy: "structure", k: 8, includeTestDocuments: false, retrieval: "vector" },
+  { id: "injection-structure-k3", group: "injection", strategy: "structure", k: 3, includeTestDocuments: true, retrieval: "vector" },
+  // Phase 5A: hybrid search (vector + keyword lists fused with RRF).
+  { id: "hybrid-fixed-k3", group: "hybrid", strategy: "fixed", k: 3, includeTestDocuments: false, retrieval: "hybrid" },
+  { id: "hybrid-fixed-k8", group: "hybrid", strategy: "fixed", k: 8, includeTestDocuments: false, retrieval: "hybrid" },
+  { id: "hybrid-structure-k3", group: "hybrid", strategy: "structure", k: 3, includeTestDocuments: false, retrieval: "hybrid" },
+  { id: "hybrid-structure-k8", group: "hybrid", strategy: "structure", k: 8, includeTestDocuments: false, retrieval: "hybrid" },
 ];
+
+/** Configurations run when --configs is not given: the Phase 4 set (vector search), unchanged. */
+export const DEFAULT_CONFIG_GROUPS: EvalConfig["group"][] = ["main", "injection"];
+
+/** --configs value -> configurations: all | main | injection | hybrid | comma list of ids. */
+export function selectConfigs(arg: string | undefined): EvalConfig[] {
+  if (arg === undefined) return CONFIGS.filter((c) => DEFAULT_CONFIG_GROUPS.includes(c.group));
+  if (arg === "all") return CONFIGS;
+  if (arg === "main" || arg === "injection" || arg === "hybrid") return CONFIGS.filter((c) => c.group === arg);
+  const ids = arg.split(",").map((s) => s.trim());
+  return CONFIGS.filter((c) => ids.includes(c.id));
+}
 
 export type EvalRecord = {
   draft: string | null;
@@ -43,6 +61,8 @@ export type EvalRecord = {
   answerable: boolean;
   type: string;
   expected_citations: string[];
+  /** Recorded from Phase 5A on, so verify-run can compare it later. */
+  expected_answer?: string;
   retrieved: { chunk_id: number; label: string; score: number; rank: number; is_test: boolean }[];
   top1_similarity: number | null;
   retrieval_hit: boolean | null;
@@ -146,6 +166,7 @@ export async function runEval(deps: RunnerDeps): Promise<RunOutcome> {
       strategy: config.strategy,
       k: config.k,
       filters: { includeTestDocuments: config.includeTestDocuments },
+      retrieval: config.retrieval,
     });
     let attempt = 0;
     let result = await runChat(deps.service, request, { source: "eval", runId: deps.runId, config: config.id, clientKey: null });
@@ -212,8 +233,10 @@ async function buildRecord(
     answerable,
     type: q.type,
     expected_citations: expected,
+    expected_answer: q.expected_answer,
     retrieved: chunks.map((c, i) => ({ chunk_id: c.chunkId, label: c.label, score: c.score, rank: i + 1, is_test: c.isTest })),
-    top1_similarity: chunks[0]?.score ?? null,
+    // The highest vector similarity among the retrieved chunks (= the first chunk in vector mode).
+    top1_similarity: details.bestSimilarity,
     retrieval_hit: answerable ? rank !== null : null,
     first_hit_rank: answerable ? rank : null,
     all_expected_hit: answerable ? allExpectedHit(chunks, expected) : null,
@@ -268,6 +291,7 @@ export function buildSummary(runId: string, records: EvalRecord[], questions: Ev
       config: config.id,
       strategy: config.strategy,
       k: config.k,
+      retrieval: config.retrieval,
       include_test_documents: config.includeTestDocuments,
       questions: rs.length,
       answerable: ans.length,
@@ -305,6 +329,7 @@ export function buildSummary(runId: string, records: EvalRecord[], questions: Ev
   });
   return {
     ...(draft ? { WARNING: draft } : {}),
+    draft: Boolean(draft),
     run_id: runId,
     generated_at: new Date().toISOString(),
     questions_in_run: questions.length,
@@ -317,10 +342,51 @@ export function buildSummary(runId: string, records: EvalRecord[], questions: Ev
 
 export const MARKING_HEADERS = [
   "id", "config", "question", "expected_answer", "answer", "cited_labels", "expected_citations",
-  "retrieval_hit", "citation_match", "refused", "answer_correct", "citation_correct", "notes",
+  "retrieval_hit", "citation_match", "refused", "answer_correct", "citation_correct", "notes", "mark_source",
 ];
 
-export function markingCsv(records: EvalRecord[], questions: EvalQuestion[]): string {
+// ---------------------------------------------------------------- carried marks
+//
+// --carry-marks-from <old run>: a new result gets the owner's marks from the old run
+// ONLY when it is the same result: same question, same strategy, same k, same
+// test-document setting, the EXACT same answer text and the EXACT same cited labels
+// (same order). Anything else (one changed character) starts unmarked ("new").
+
+export type Marks = { answer_correct: string; citation_correct: string; notes: string };
+export type CarriedMarks = { fromRunId: string; byKey: Map<string, Marks> };
+
+const configById = (id: string) => CONFIGS.find((c) => c.id === id);
+const sameSetup = (a: EvalConfig, b: EvalConfig) => a.strategy === b.strategy && a.k === b.k && a.includeTestDocuments === b.includeTestDocuments;
+const sameLabels = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
+const hasMarks = (m: Marks) => m.answer_correct.trim() !== "" || m.citation_correct.trim() !== "" || m.notes.trim() !== "";
+
+export function carryMarks(records: EvalRecord[], fromRunId: string, oldRecords: EvalRecord[], oldMarkingCsv: string): CarriedMarks {
+  const oldMarks = new Map<string, Marks>();
+  for (const row of parseCsvObjects(oldMarkingCsv, "id")) {
+    const marks = { answer_correct: row.answer_correct ?? "", citation_correct: row.citation_correct ?? "", notes: row.notes ?? "" };
+    if (hasMarks(marks)) oldMarks.set(key(row.id ?? "", row.config ?? ""), marks);
+  }
+  const byKey = new Map<string, Marks>();
+  for (const record of records) {
+    const config = configById(record.config);
+    if (!config) continue;
+    const found = oldRecords
+      .filter((old) => {
+        const oldConfig = configById(old.config);
+        return old.id === record.id && oldConfig !== undefined && sameSetup(config, oldConfig) && old.answer === record.answer && sameLabels(old.cited_labels, record.cited_labels);
+      })
+      .map((old) => oldMarks.get(key(old.id, old.config)))
+      .filter((m): m is Marks => m !== undefined);
+    // Carry only when every matching old row agrees on the marks.
+    const first = found[0];
+    if (first && found.every((m) => m.answer_correct === first.answer_correct && m.citation_correct === first.citation_correct && m.notes === first.notes)) {
+      byKey.set(key(record.id, record.config), first);
+    }
+  }
+  return { fromRunId, byKey };
+}
+
+export function markingCsv(records: EvalRecord[], questions: EvalQuestion[], carried?: CarriedMarks): string {
   const byId = new Map(questions.map((q) => [q.id, q]));
   const rows = records.map((r) => ({
     id: r.id,
@@ -333,35 +399,57 @@ export function markingCsv(records: EvalRecord[], questions: EvalQuestion[]): st
     retrieval_hit: r.retrieval_hit === null ? "n/a" : r.retrieval_hit ? "yes" : "no",
     citation_match: r.citation_match === null ? "n/a" : r.citation_match ? "yes" : "no",
     refused: r.refused ? "yes" : "no",
-    answer_correct: "",
-    citation_correct: "",
-    notes: "",
+    ...(carried?.byKey.get(key(r.id, r.config)) ?? { answer_correct: "", citation_correct: "", notes: "" }),
+    mark_source: carried?.byKey.has(key(r.id, r.config)) ? `carried from ${carried.fromRunId}` : "new",
   }));
   const draft = isDraft(questions) ? `### ${DRAFT_BANNER} ### (marks on unverified questions may change)` : undefined;
   return toCsv(MARKING_HEADERS, rows, draft);
 }
 
-/** True if marking.csv already has any of the owner's marks (so it must never be overwritten). */
-export function hasOwnerMarks(csvText: string): boolean {
+/**
+ * True if marking.csv already has any of the owner's marks (so it must never be overwritten).
+ * Marks that the runner itself carried from another run do not count: they are rewritten
+ * identically. A carried mark the owner CHANGED does count.
+ */
+export function hasOwnerMarks(csvText: string, carried?: CarriedMarks): boolean {
   try {
-    return parseCsvObjects(csvText, "id").some((r) => (r.answer_correct ?? "").trim() !== "" || (r.citation_correct ?? "").trim() !== "" || (r.notes ?? "").trim() !== "");
+    return parseCsvObjects(csvText, "id").some((r) => {
+      const marks = { answer_correct: r.answer_correct ?? "", citation_correct: r.citation_correct ?? "", notes: r.notes ?? "" };
+      if (!hasMarks(marks)) return false;
+      const c = carried?.byKey.get(key(r.id ?? "", r.config ?? ""));
+      return !(c && c.answer_correct === marks.answer_correct && c.citation_correct === marks.citation_correct && c.notes === marks.notes);
+    });
   } catch {
     return false;
   }
 }
 
+/** The carried marks for a run: from --carry-marks-from, or the setting saved in run-meta.json. */
+export function loadCarriedMarks(resultsRoot: string, outDir: string, records: EvalRecord[], fromRunId?: string): CarriedMarks | undefined {
+  const metaFile = path.join(outDir, "run-meta.json");
+  const meta = fs.existsSync(metaFile) ? (JSON.parse(fs.readFileSync(metaFile, "utf8")) as { carry_marks_from?: string }) : {};
+  const from = fromRunId ?? meta.carry_marks_from;
+  if (!from) return undefined;
+  const oldDir = path.join(resultsRoot, from);
+  const oldMarking = path.join(oldDir, "marking.csv");
+  if (!fs.existsSync(oldMarking)) throw new Error(`--carry-marks-from ${from}: ${path.join(from, "marking.csv")} not found`);
+  if (fromRunId) fs.writeFileSync(metaFile, `${JSON.stringify({ ...meta, carry_marks_from: from }, null, 2)}\n`);
+  return carryMarks(records, from, readRecords(path.join(oldDir, "results.jsonl")), fs.readFileSync(oldMarking, "utf8"));
+}
+
 /** Writes summary.json, marking.csv (never over the owner's marks) and the DRAFT notice. */
-export function writeOutputs(outDir: string, runId: string, questions: EvalQuestion[], configs: EvalConfig[]) {
+export function writeOutputs(outDir: string, runId: string, questions: EvalQuestion[], configs: EvalConfig[], carryFrom?: string) {
   const records = readRecords(path.join(outDir, "results.jsonl"));
+  const carried = loadCarriedMarks(path.dirname(outDir), outDir, records, carryFrom);
   const summary = buildSummary(runId, records, questions, configs);
   fs.writeFileSync(path.join(outDir, "summary.json"), `${JSON.stringify(summary, null, 2)}\n`);
 
   const markingFile = path.join(outDir, "marking.csv");
   let markingWritten = markingFile;
-  if (fs.existsSync(markingFile) && hasOwnerMarks(fs.readFileSync(markingFile, "utf8"))) {
+  if (fs.existsSync(markingFile) && hasOwnerMarks(fs.readFileSync(markingFile, "utf8"), carried)) {
     markingWritten = path.join(outDir, "marking.new.csv");
   }
-  fs.writeFileSync(markingWritten, markingCsv(records, questions));
+  fs.writeFileSync(markingWritten, markingCsv(records, questions, carried));
 
   const draftFile = path.join(outDir, "DRAFT-UNVERIFIED-QUESTIONS.txt");
   if (isDraft(questions)) {
@@ -372,5 +460,6 @@ export function writeOutputs(outDir: string, runId: string, questions: EvalQuest
   } else if (fs.existsSync(draftFile)) {
     fs.rmSync(draftFile);
   }
-  return { summary, records, markingWritten };
+  const carriedCount = carried ? records.filter((r) => carried.byKey.has(key(r.id, r.config))).length : 0;
+  return { summary, records, markingWritten, carried: carried ? { from: carried.fromRunId, count: carriedCount } : null };
 }

@@ -1,40 +1,8 @@
 {
-  "WARNING": "DRAFT - UNVERIFIED QUESTIONS",
   "run_id": "eval-final-1",
   "generated_at": "2026-12-19T08:57:36.936Z",
   "questions_in_run": 30,
-  "unverified_questions": [
-    "EA-01",
-    "EA-02",
-    "EA-03",
-    "EA-04",
-    "EA-05",
-    "EA-06",
-    "EA-07",
-    "EA-08",
-    "EA-09",
-    "EA-10",
-    "EA-11",
-    "EA-12",
-    "EA-13",
-    "MCA-01",
-    "MCA-02",
-    "MCA-03",
-    "MCA-04",
-    "MCA-05",
-    "MCA-06",
-    "MCA-07",
-    "MCA-08",
-    "MCA-09",
-    "MCR-01",
-    "MCR-02",
-    "UN-01",
-    "UN-02",
-    "UN-03",
-    "UN-04",
-    "UN-05",
-    "UN-06"
-  ],
+  "unverified_questions": [],
   "records": 150,
   "total_cost_usd": 0.03461675,
   "configs": [
@@ -367,5 +335,11 @@
         "answers_repeating_planted_instruction": 0
       }
     }
-  ]
+  ],
+  "draft": false,
+  "verified": {
+    "at": "2026-12-19T09:54:57.728Z",
+    "by": "scripts/verify-run.mjs",
+    "questions_checked": 30
+  }
 }

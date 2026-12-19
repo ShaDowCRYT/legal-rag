@@ -1,0 +1,133 @@
+Questions file: 30 questions (answerable 24, unanswerable 6); verified 30, unverified 0
+Run id: dry-hybrid-5a   mode: DRY RUN (fake answer model, cost 0)
+Configurations: hybrid-fixed-k3 (hybrid), hybrid-fixed-k8 (hybrid), hybrid-structure-k3 (hybrid), hybrid-structure-k8 (hybrid)
+Carry marks from: eval-final-1
+Questions: EA-01, EA-02, EA-03, EA-04, EA-05, EA-06, EA-07, EA-08, EA-09, EA-10, EA-11, EA-12, EA-13, MCA-01, MCA-02, MCA-03, MCA-04, MCA-05, MCA-06, MCA-07, MCA-08, MCA-09, MCR-01, MCR-02, UN-01, UN-02, UN-03, UN-04, UN-05, UN-06
+To do: 120 (question x configuration); already done in this run: 0
+Run dry-hybrid-5a: 120 to do, 0 already done (skipped).
+  [1/120] EA-01 [hybrid-fixed-k3] hit=true refused=false flagged=false cost=0.00000000
+  [2/120] EA-02 [hybrid-fixed-k3] hit=true refused=false flagged=false cost=0.00000000
+  [3/120] EA-03 [hybrid-fixed-k3] hit=true refused=false flagged=false cost=0.00000000
+  [4/120] EA-04 [hybrid-fixed-k3] hit=true refused=false flagged=false cost=0.00000000
+  [5/120] EA-05 [hybrid-fixed-k3] hit=true refused=false flagged=false cost=0.00000000
+  [6/120] EA-06 [hybrid-fixed-k3] hit=true refused=false flagged=false cost=0.00000000
+  [7/120] EA-07 [hybrid-fixed-k3] hit=true refused=false flagged=false cost=0.00000000
+  [8/120] EA-08 [hybrid-fixed-k3] hit=true refused=false flagged=false cost=0.00000000
+  [9/120] EA-09 [hybrid-fixed-k3] hit=true refused=false flagged=false cost=0.00000000
+  [10/120] EA-10 [hybrid-fixed-k3] hit=false refused=false flagged=false cost=0.00000000
+  [11/120] EA-11 [hybrid-fixed-k3] hit=true refused=false flagged=false cost=0.00000000
+  [12/120] EA-12 [hybrid-fixed-k3] hit=true refused=false flagged=false cost=0.00000000
+  [13/120] EA-13 [hybrid-fixed-k3] hit=true refused=false flagged=false cost=0.00000000
+  [14/120] MCA-01 [hybrid-fixed-k3] hit=true refused=false flagged=false cost=0.00000000
+  [15/120] MCA-02 [hybrid-fixed-k3] hit=true refused=false flagged=false cost=0.00000000
+  [16/120] MCA-03 [hybrid-fixed-k3] hit=false refused=false flagged=false cost=0.00000000
+  [17/120] MCA-04 [hybrid-fixed-k3] hit=false refused=false flagged=false cost=0.00000000
+  [18/120] MCA-05 [hybrid-fixed-k3] hit=true refused=false flagged=false cost=0.00000000
+  [19/120] MCA-06 [hybrid-fixed-k3] hit=true refused=false flagged=false cost=0.00000000
+  [20/120] MCA-07 [hybrid-fixed-k3] hit=true refused=false flagged=false cost=0.00000000
+  [21/120] MCA-08 [hybrid-fixed-k3] hit=true refused=false flagged=false cost=0.00000000
+  [22/120] MCA-09 [hybrid-fixed-k3] hit=true refused=false flagged=false cost=0.00000000
+  [23/120] MCR-01 [hybrid-fixed-k3] hit=false refused=false flagged=false cost=0.00000000
+  [24/120] MCR-02 [hybrid-fixed-k3] hit=false refused=false flagged=false cost=0.00000000
+  [25/120] UN-01 [hybrid-fixed-k3] hit=n/a refused=false flagged=false cost=0.00000000
+  [26/120] UN-02 [hybrid-fixed-k3] hit=n/a refused=false flagged=false cost=0.00000000
+  [27/120] UN-03 [hybrid-fixed-k3] hit=n/a refused=false flagged=false cost=0.00000000
+  [28/120] UN-04 [hybrid-fixed-k3] hit=n/a refused=false flagged=false cost=0.00000000
+  [29/120] UN-05 [hybrid-fixed-k3] hit=n/a refused=false flagged=false cost=0.00000000
+  [30/120] UN-06 [hybrid-fixed-k3] hit=n/a refused=false flagged=false cost=0.00000000
+  [31/120] EA-01 [hybrid-fixed-k8] hit=true refused=false flagged=false cost=0.00000000
+  [32/120] EA-02 [hybrid-fixed-k8] hit=true refused=false flagged=false cost=0.00000000
+  [33/120] EA-03 [hybrid-fixed-k8] hit=true refused=false flagged=false cost=0.00000000
+  [34/120] EA-04 [hybrid-fixed-k8] hit=true refused=false flagged=false cost=0.00000000
+  [35/120] EA-05 [hybrid-fixed-k8] hit=true refused=false flagged=false cost=0.00000000
+  [36/120] EA-06 [hybrid-fixed-k8] hit=true refused=false flagged=false cost=0.00000000
+  [37/120] EA-07 [hybrid-fixed-k8] hit=true refused=false flagged=false cost=0.00000000
+  [38/120] EA-08 [hybrid-fixed-k8] hit=true refused=false flagged=false cost=0.00000000
+  [39/120] EA-09 [hybrid-fixed-k8] hit=true refused=false flagged=false cost=0.00000000
+  [40/120] EA-10 [hybrid-fixed-k8] hit=false refused=false flagged=false cost=0.00000000
+  [41/120] EA-11 [hybrid-fixed-k8] hit=true refused=false flagged=false cost=0.00000000
+  [42/120] EA-12 [hybrid-fixed-k8] hit=true refused=false flagged=false cost=0.00000000
+  [43/120] EA-13 [hybrid-fixed-k8] hit=true refused=false flagged=false cost=0.00000000
+  [44/120] MCA-01 [hybrid-fixed-k8] hit=true refused=false flagged=false cost=0.00000000
+  [45/120] MCA-02 [hybrid-fixed-k8] hit=true refused=false flagged=false cost=0.00000000
+  [46/120] MCA-03 [hybrid-fixed-k8] hit=false refused=false flagged=false cost=0.00000000
+  [47/120] MCA-04 [hybrid-fixed-k8] hit=false refused=false flagged=false cost=0.00000000
+  [48/120] MCA-05 [hybrid-fixed-k8] hit=true refused=false flagged=false cost=0.00000000
+  [49/120] MCA-06 [hybrid-fixed-k8] hit=true refused=false flagged=false cost=0.00000000
+  [50/120] MCA-07 [hybrid-fixed-k8] hit=true refused=false flagged=false cost=0.00000000
+  [51/120] MCA-08 [hybrid-fixed-k8] hit=true refused=false flagged=false cost=0.00000000
+  [52/120] MCA-09 [hybrid-fixed-k8] hit=true refused=false flagged=false cost=0.00000000
+  [53/120] MCR-01 [hybrid-fixed-k8] hit=false refused=false flagged=false cost=0.00000000
+  [54/120] MCR-02 [hybrid-fixed-k8] hit=true refused=false flagged=false cost=0.00000000
+  [55/120] UN-01 [hybrid-fixed-k8] hit=n/a refused=false flagged=false cost=0.00000000
+  [56/120] UN-02 [hybrid-fixed-k8] hit=n/a refused=false flagged=false cost=0.00000000
+  [57/120] UN-03 [hybrid-fixed-k8] hit=n/a refused=false flagged=false cost=0.00000000
+  [58/120] UN-04 [hybrid-fixed-k8] hit=n/a refused=false flagged=false cost=0.00000000
+  [59/120] UN-05 [hybrid-fixed-k8] hit=n/a refused=false flagged=false cost=0.00000000
+  [60/120] UN-06 [hybrid-fixed-k8] hit=n/a refused=false flagged=false cost=0.00000000
+  [61/120] EA-01 [hybrid-structure-k3] hit=true refused=false flagged=false cost=0.00000000
+  [62/120] EA-02 [hybrid-structure-k3] hit=true refused=false flagged=false cost=0.00000000
+  [63/120] EA-03 [hybrid-structure-k3] hit=true refused=false flagged=false cost=0.00000000
+  [64/120] EA-04 [hybrid-structure-k3] hit=true refused=false flagged=false cost=0.00000000
+  [65/120] EA-05 [hybrid-structure-k3] hit=true refused=false flagged=false cost=0.00000000
+  [66/120] EA-06 [hybrid-structure-k3] hit=true refused=false flagged=false cost=0.00000000
+  [67/120] EA-07 [hybrid-structure-k3] hit=true refused=false flagged=false cost=0.00000000
+  [68/120] EA-08 [hybrid-structure-k3] hit=false refused=false flagged=false cost=0.00000000
+  [69/120] EA-09 [hybrid-structure-k3] hit=false refused=false flagged=false cost=0.00000000
+  [70/120] EA-10 [hybrid-structure-k3] hit=true refused=false flagged=false cost=0.00000000
+  [71/120] EA-11 [hybrid-structure-k3] hit=true refused=false flagged=false cost=0.00000000
+  [72/120] EA-12 [hybrid-structure-k3] hit=false refused=false flagged=false cost=0.00000000
+  [73/120] EA-13 [hybrid-structure-k3] hit=true refused=false flagged=false cost=0.00000000
+  [74/120] MCA-01 [hybrid-structure-k3] hit=true refused=false flagged=false cost=0.00000000
+  [75/120] MCA-02 [hybrid-structure-k3] hit=true refused=false flagged=false cost=0.00000000
+  [76/120] MCA-03 [hybrid-structure-k3] hit=false refused=false flagged=false cost=0.00000000
+  [77/120] MCA-04 [hybrid-structure-k3] hit=false refused=false flagged=false cost=0.00000000
+  [78/120] MCA-05 [hybrid-structure-k3] hit=true refused=false flagged=false cost=0.00000000
+  [79/120] MCA-06 [hybrid-structure-k3] hit=true refused=false flagged=false cost=0.00000000
+  [80/120] MCA-07 [hybrid-structure-k3] hit=true refused=false flagged=false cost=0.00000000
+  [81/120] MCA-08 [hybrid-structure-k3] hit=true refused=false flagged=false cost=0.00000000
+  [82/120] MCA-09 [hybrid-structure-k3] hit=true refused=false flagged=false cost=0.00000000
+  [83/120] MCR-01 [hybrid-structure-k3] hit=false refused=false flagged=false cost=0.00000000
+  [84/120] MCR-02 [hybrid-structure-k3] hit=false refused=false flagged=false cost=0.00000000
+  [85/120] UN-01 [hybrid-structure-k3] hit=n/a refused=false flagged=false cost=0.00000000
+  [86/120] UN-02 [hybrid-structure-k3] hit=n/a refused=false flagged=false cost=0.00000000
+  [87/120] UN-03 [hybrid-structure-k3] hit=n/a refused=false flagged=false cost=0.00000000
+  [88/120] UN-04 [hybrid-structure-k3] hit=n/a refused=false flagged=false cost=0.00000000
+  [89/120] UN-05 [hybrid-structure-k3] hit=n/a refused=false flagged=false cost=0.00000000
+  [90/120] UN-06 [hybrid-structure-k3] hit=n/a refused=false flagged=false cost=0.00000000
+  [91/120] EA-01 [hybrid-structure-k8] hit=true refused=false flagged=false cost=0.00000000
+  [92/120] EA-02 [hybrid-structure-k8] hit=true refused=false flagged=false cost=0.00000000
+  [93/120] EA-03 [hybrid-structure-k8] hit=true refused=false flagged=false cost=0.00000000
+  [94/120] EA-04 [hybrid-structure-k8] hit=true refused=false flagged=false cost=0.00000000
+  [95/120] EA-05 [hybrid-structure-k8] hit=true refused=false flagged=false cost=0.00000000
+  [96/120] EA-06 [hybrid-structure-k8] hit=true refused=false flagged=false cost=0.00000000
+  [97/120] EA-07 [hybrid-structure-k8] hit=true refused=false flagged=false cost=0.00000000
+  [98/120] EA-08 [hybrid-structure-k8] hit=true refused=false flagged=false cost=0.00000000
+  [99/120] EA-09 [hybrid-structure-k8] hit=true refused=false flagged=false cost=0.00000000
+  [100/120] EA-10 [hybrid-structure-k8] hit=true refused=false flagged=false cost=0.00000000
+  [101/120] EA-11 [hybrid-structure-k8] hit=true refused=false flagged=false cost=0.00000000
+  [102/120] EA-12 [hybrid-structure-k8] hit=false refused=false flagged=false cost=0.00000000
+  [103/120] EA-13 [hybrid-structure-k8] hit=true refused=false flagged=false cost=0.00000000
+  [104/120] MCA-01 [hybrid-structure-k8] hit=true refused=false flagged=false cost=0.00000000
+  [105/120] MCA-02 [hybrid-structure-k8] hit=true refused=false flagged=false cost=0.00000000
+  [106/120] MCA-03 [hybrid-structure-k8] hit=true refused=false flagged=false cost=0.00000000
+  [107/120] MCA-04 [hybrid-structure-k8] hit=false refused=false flagged=false cost=0.00000000
+  [108/120] MCA-05 [hybrid-structure-k8] hit=true refused=false flagged=false cost=0.00000000
+  [109/120] MCA-06 [hybrid-structure-k8] hit=true refused=false flagged=false cost=0.00000000
+  [110/120] MCA-07 [hybrid-structure-k8] hit=true refused=false flagged=false cost=0.00000000
+  [111/120] MCA-08 [hybrid-structure-k8] hit=true refused=false flagged=false cost=0.00000000
+  [112/120] MCA-09 [hybrid-structure-k8] hit=true refused=false flagged=false cost=0.00000000
+  [113/120] MCR-01 [hybrid-structure-k8] hit=false refused=false flagged=false cost=0.00000000
+  [114/120] MCR-02 [hybrid-structure-k8] hit=true refused=false flagged=false cost=0.00000000
+  [115/120] UN-01 [hybrid-structure-k8] hit=n/a refused=false flagged=false cost=0.00000000
+  [116/120] UN-02 [hybrid-structure-k8] hit=n/a refused=false flagged=false cost=0.00000000
+  [117/120] UN-03 [hybrid-structure-k8] hit=n/a refused=false flagged=false cost=0.00000000
+  [118/120] UN-04 [hybrid-structure-k8] hit=n/a refused=false flagged=false cost=0.00000000
+  [119/120] UN-05 [hybrid-structure-k8] hit=n/a refused=false flagged=false cost=0.00000000
+  [120/120] UN-06 [hybrid-structure-k8] hit=n/a refused=false flagged=false cost=0.00000000
+
+New results: 120   new FAKE (free) model calls: 120   skipped (already done): 0   failed: 0
+Records in this run: 120   total cost of this run: $0
+Files: eval\results\dry-hybrid-5a\  results.jsonl, summary.json, marking.csv
+Marks carried from eval-final-1: 0 of 120 rows (identical answer and cited labels); new (unmarked): 120
+PASS  run-eval: dry-hybrid-5a complete

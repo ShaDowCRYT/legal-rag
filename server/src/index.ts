@@ -56,6 +56,7 @@ createApp({
       retriever: new PgRetriever(pool),
       provider,
       similarityThreshold: env.SIMILARITY_THRESHOLD,
+      defaultRetrieval: env.RETRIEVAL_MODE,
       warn: log,
     },
     logger: new PgQueryLogger(pool),

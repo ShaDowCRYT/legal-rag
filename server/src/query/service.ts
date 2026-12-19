@@ -25,10 +25,11 @@ export type QueryLogRow = {
   runId: string | null;
   config: string | null;
   question: string;
+  retrieval: "vector" | "hybrid";
   strategy: "fixed" | "structure";
   k: number;
   filters: ChatRequest["filters"];
-  retrieved: { chunkId: number; score: number; rank: number }[];
+  retrieved: { chunkId: number; score: number; rank: number; rrf?: number; vecRank?: number | null; kwRank?: number | null; refMatch?: boolean }[];
   citedChunkIds: number[];
   answer: string | null;
   refused: boolean;
@@ -62,12 +63,12 @@ export class PgQueryLogger implements QueryLogger {
       `INSERT INTO query_logs (source, run_id, config, question, strategy, k, filters, retrieved, cited_chunk_ids,
          answer, refused, refusal_reason, flagged, answer_model, retrieval_ms, model_ms, total_ms,
          prompt_tokens, completion_tokens, prompt_cache_hit_tokens, prompt_cache_miss_tokens,
-         peak, cost_usd, error_code, client_key)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25)`,
+         peak, cost_usd, error_code, client_key, retrieval)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26)`,
       [
         r.source, r.runId, r.config, r.question, r.strategy, r.k, JSON.stringify(r.filters), JSON.stringify(r.retrieved),
         r.citedChunkIds, r.answer, r.refused, r.refusalReason, r.flagged, r.answerModel, r.retrievalMs, r.modelMs, r.totalMs,
-        r.promptTokens, r.completionTokens, r.cacheHitTokens, r.cacheMissTokens, r.peak, r.costUsd, r.errorCode, r.clientKey,
+        r.promptTokens, r.completionTokens, r.cacheHitTokens, r.cacheMissTokens, r.peak, r.costUsd, r.errorCode, r.clientKey, r.retrieval,
       ],
     );
   }
@@ -102,6 +103,7 @@ export async function runChat(deps: ServiceDeps, request: ChatRequest, ctx: LogC
     runId: ctx.runId,
     config: ctx.config,
     question: request.question,
+    retrieval: request.retrieval ?? deps.chat.defaultRetrieval ?? "vector",
     strategy: request.strategy,
     k: request.k,
     filters: request.filters,
@@ -126,7 +128,7 @@ export async function runChat(deps: ServiceDeps, request: ChatRequest, ctx: LogC
       details,
       log: {
         ...base,
-        retrieved: details.chunks.map((c, i) => ({ chunkId: c.chunkId, score: c.score, rank: i + 1 })),
+        retrieved: details.chunks.map((c, i) => ({ chunkId: c.chunkId, score: c.score, rank: i + 1, ...(c.hybrid ?? {}) })),
         citedChunkIds: response.citations.map((c) => c.chunkId),
         answer: response.answer,
         refused: response.refused,

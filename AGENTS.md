@@ -1,6 +1,6 @@
 # AGENTS.md: read this first in every session
 
-Current phase: 3+4
+Current phase: 5A
 
 ## Purpose
 
@@ -87,6 +87,15 @@ i. Commands for the owner must work in Windows PowerShell (no `grep`; use `Selec
 - `scripts/run-eval.mjs`: 5 configurations (fixed/structure x k 3/8, plus injection-structure-k3), resumable by `--run-id`, `--dry-run` is free, paid runs need `--yes` and stop in peak hours. Outputs in `eval/results/<run_id>/`; unverified questions mark everything "DRAFT - UNVERIFIED QUESTIONS".
 - `scripts/eval-summary.mjs` writes ONLY between `<!-- RESULTS:START -->` and `<!-- RESULTS:END -->` in EVALUATION.md and counts only rows the owner marked. Owner sections of EVALUATION.md (threshold decision, failures, changes, limitations) are never written by the agent.
 
+## Hybrid search and run tools (Phase 5A)
+
+- `RETRIEVAL_MODE` env: `vector` (DEFAULT, do not change it) or `hybrid`; optional body field `retrieval` overrides it. `query_logs.retrieval` records the mode (migration 004).
+- Hybrid (`HYBRID_SQL` in `retrieve.ts`): one SQL query, every filter in one `base` step used by both lists. Vector list (question WITH prefix) + keyword list (provision references from `references.ts` matched on stored `metadata.refs`/`instrument`, then full-text search on the generated `search_tsv` column, 'english' config, OR query, `ts_rank_cd`), question WITHOUT prefix. Fused by RRF k=60 (`fusion.ts`); named-provision matches are pinned first. Threshold = highest vector similarity among the final chunks.
+- `scripts/verify-run.mjs --run-id <id>`: checks results against eval/questions.json; on a match writes VERIFIED.txt, removes the DRAFT file, sets `draft: false`. Never edits results.jsonl or marking.csv.
+- `scripts/eval-report.mjs --run-id <id>`: fills the THRESHOLD-DATA, INJECTION and COST markers in EVALUATION.md only.
+- `run-eval.mjs`: `--configs hybrid` (hybrid-fixed-k3/k8, hybrid-structure-k3/k8); no `--configs` = the Phase 4 vector set. `--carry-marks-from <run>` copies marks only for an identical answer + cited labels (same question, strategy, k); column `mark_source`; setting saved in `run-meta.json`.
+- `eval-summary.mjs --marker RESULTS-HYBRID` writes the hybrid table into its own block; it reports carried vs new marks.
+
 ## Useful commands (PowerShell, from the repo root)
 
 ```powershell
@@ -104,6 +113,9 @@ node scripts/cost-report.mjs         # cost and latency from query_logs (--sourc
 node scripts/check-questions.mjs     # validate eval/questions.json and count
 node scripts/run-eval.mjs --dry-run  # evaluation with the fake answer model (free)
 node scripts/eval-summary.mjs --run-id <id>  # after marking marking.csv
+node scripts/verify-run.mjs --run-id <id>    # remove the DRAFT label once questions match
+node scripts/eval-report.mjs --run-id <id>   # fill threshold, injection and cost blocks
+node scripts/run-eval.mjs --dry-run --configs hybrid   # hybrid evaluation, fake model (free)
 cd server; npm run test:db; cd ..    # database tests (local Postgres)
 node scripts/verify.mjs              # full check before saying "done"
 cd server; npm test                  # server unit tests

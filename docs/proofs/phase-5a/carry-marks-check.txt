@@ -1,0 +1,11 @@
+﻿Positive control: eval-final-1's own 120 main results as if they were hybrid results -> carried 120 of 120
+Negative control: one space added to ONE answer (EA-01 [hybrid-fixed-k3]) -> carried 119 of 120; that row carried: false
+Dry run: 120 fake answers; identical to a real eval-final-1 answer: 0 (so 0 carried is expected)
+PASS  carry-marks controls
+
+Dry-run summary (retrieval is real; answers are fake):
+hybrid-fixed-k3        retrieval=hybrid  hit_at_3 19/24  avg coverage 0.675  refused 0  fake model calls 30  cost $0
+hybrid-fixed-k8        retrieval=hybrid  hit_at_8 20/24  avg coverage 0.741  refused 0  fake model calls 30  cost $0
+hybrid-structure-k3    retrieval=hybrid  hit_at_3 17/24  avg coverage 0.636  refused 0  fake model calls 30  cost $0
+hybrid-structure-k8    retrieval=hybrid  hit_at_8 21/24  avg coverage 0.852  refused 0  fake model calls 30  cost $0
+draft: false

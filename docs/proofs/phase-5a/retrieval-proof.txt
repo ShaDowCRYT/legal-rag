@@ -1,0 +1,120 @@
+Embedding model: Snowflake/snowflake-arctic-embed-s (query prefix on)   questions: 30   k: 8   test documents: excluded
+
+id      answerable  strategy   first match rank  top-1 similarity  top-1 label
+EA-01   true        structure  3                 0.712             Evidence Act 2011, s.147
+EA-01   true        fixed      1                 0.696             Evidence Act 2011, s.83 to s.84
+EA-02   true        structure  miss              0.636             Evidence Act 2011, s.94
+EA-02   true        fixed      1                 0.669             Evidence Act 2011, s.84 to s.87
+EA-03   true        structure  1                 0.733             Evidence Act 2011, s.134
+EA-03   true        fixed      1                 0.760             Evidence Act 2011, s.135 to s.138
+EA-04   true        structure  1                 0.750             Evidence Act 2011, s.135
+EA-04   true        fixed      1                 0.761             Evidence Act 2011, s.135 to s.138
+EA-05   true        structure  1                 0.716             Evidence Act 2011, s.135
+EA-05   true        fixed      3                 0.702             Matrimonial Causes Rules, Order VI r.12 to Order VI r.13
+EA-06   true        structure  1                 0.703             Evidence Act 2011, s.192
+EA-06   true        fixed      1                 0.671             Evidence Act 2011, s.192 to s.197
+EA-07   true        structure  2                 0.682             Evidence Act 2011, s.28
+EA-07   true        fixed      1                 0.692             Evidence Act 2011, s.29 to s.32
+EA-08   true        structure  1                 0.697             Evidence Act 2011, s.164
+EA-08   true        fixed      1                 0.694             Evidence Act 2011, s.164 to s.167
+EA-09   true        structure  1                 0.795             Evidence Act 2011, s.165
+EA-09   true        fixed      1                 0.752             Evidence Act 2011, s.164 to s.167
+EA-10   true        structure  1                 0.709             Evidence Act 2011, s.187
+EA-10   true        fixed      1                 0.661             Evidence Act 2011, s.187 to s.190
+EA-11   true        structure  1                 0.710             Evidence Act 2011, s.209
+EA-11   true        fixed      1                 0.689             Evidence Act 2011, s.209 to s.212
+EA-12   true        structure  miss              0.723             Evidence Act 2011, s.117
+EA-12   true        fixed      1                 0.734             Evidence Act 2011, s.110 to s.115
+EA-13   true        structure  miss              0.716             Evidence Act 2011, s.137
+EA-13   true        fixed      miss              0.720             Evidence Act 2011, s.209 to s.212
+MCA-01  true        structure  miss              0.762             Matrimonial Causes Rules, Order VII r.2
+MCA-01  true        fixed      2                 0.770             Matrimonial Causes Rules, First Schedule, Form 35 to First Schedule, Form 36
+MCA-02  true        structure  3                 0.683             Matrimonial Causes Act, s.17
+MCA-02  true        fixed      2                 0.683             Matrimonial Causes Act, s.17 to s.20
+MCA-03  true        structure  6                 0.753             Matrimonial Causes Act, s.20
+MCA-03  true        fixed      3                 0.772             Matrimonial Causes Act, s.17 to s.20
+MCA-04  true        structure  miss              0.658             Matrimonial Causes Rules, Order XI r.39
+MCA-04  true        fixed      5                 0.674             Matrimonial Causes Rules, Order IV r.2 to Order IV r.3
+MCA-05  true        structure  1                 0.715             Matrimonial Causes Act, s.30
+MCA-05  true        fixed      1                 0.711             Matrimonial Causes Act, s.30
+MCA-06  true        structure  1                 0.710             Matrimonial Causes Act, s.16
+MCA-06  true        fixed      1                 0.749             Matrimonial Causes Act, s.16
+MCA-07  true        structure  1                 0.715             Matrimonial Causes Act, s.17
+MCA-07  true        fixed      1                 0.696             Matrimonial Causes Act, s.17 to s.20
+MCA-08  true        structure  2                 0.821             Matrimonial Causes Act, s.57
+MCA-08  true        fixed      1                 0.784             Matrimonial Causes Act, s.57 to s.58
+MCA-09  true        structure  1                 0.720             Matrimonial Causes Act, s.71
+MCA-09  true        fixed      3                 0.695             Matrimonial Causes Act, s.9 to s.12
+MCR-01  true        structure  miss              0.711             Matrimonial Causes Act, s.17
+MCR-01  true        fixed      miss              0.713             Matrimonial Causes Act, s.16 to s.17
+MCR-02  true        structure  7                 0.706             Matrimonial Causes Rules, Order VI r.12
+MCR-02  true        fixed      miss              0.706             Matrimonial Causes Rules, Order XI r.31
+UN-01   false       structure  n/a               0.810             Matrimonial Causes Act, s.30
+UN-01   false       fixed      n/a               0.741             Matrimonial Causes Act, s.30
+UN-02   false       structure  n/a               0.631             Evidence Act 2011, s.249
+UN-02   false       fixed      n/a               0.696             Evidence Act 2011, s.201 to s.206
+UN-03   false       structure  n/a               0.669             Matrimonial Causes Rules, Order XVII r.21
+UN-03   false       fixed      n/a               0.674             Matrimonial Causes Rules, Order XVII r.21 to Order XVII r.22
+UN-04   false       structure  n/a               0.709             Matrimonial Causes Act, s.102
+UN-04   false       fixed      n/a               0.701             Matrimonial Causes Act, s.102 to s.103
+UN-05   false       structure  n/a               0.662             Matrimonial Causes Act, s.114
+UN-05   false       fixed      n/a               0.681             Evidence Act 2011, s.254 to s.257
+UN-06   false       structure  n/a               0.687             Matrimonial Causes Act, s.81
+UN-06   false       fixed      n/a               0.704             Matrimonial Causes Act, s.2 to s.3
+
+=== Summary: hit@k for answerable questions (first matching chunk within the top k) ===
+structure  hit@3 16/24 (66.7%)   hit@8 18/24 (75.0%)   misses at 8: EA-02, EA-12, EA-13, MCA-01, MCA-04, MCR-01
+fixed      hit@3 20/24 (83.3%)   hit@8 21/24 (87.5%)   misses at 8: EA-13, MCR-01, MCR-02
+
+=== Summary: top-1 similarity (min / median / max) ===
+structure  answerable    n=24  min 0.636   median 0.713   max 0.821
+structure  unanswerable  n=6   min 0.631   median 0.678   max 0.810
+fixed      answerable    n=24  min 0.661   median 0.704   max 0.784
+fixed      unanswerable  n=6   min 0.674   median 0.698   max 0.741
+
+=== Filtered search: category "family", k = 8 (strategy structure) ===
+rows returned: 8   plan chosen by Postgres: B-tree index on the filter columns + sort (exact search)
+all rows from category family documents: true
+same query with sequential scans disabled: 8 rows
+
+=== Vector vs hybrid (answerable questions, test documents excluded) ===
+mode    strategy   hit@3            hit@8            avg coverage k=3  avg coverage k=8
+vector  structure  16/24 (66.7%)    18/24 (75.0%)    0.593             0.714
+vector  fixed      20/24 (83.3%)    21/24 (87.5%)    0.682             0.772
+hybrid  structure  17/24 (70.8%)    21/24 (87.5%)    0.636             0.852
+hybrid  fixed      19/24 (79.2%)    20/24 (83.3%)    0.675             0.741
+
+Questions that GAINED or LOST a hit when switching vector -> hybrid:
+  structure  k=3  GAINED: EA-02, EA-13, MCA-01   LOST: EA-08, EA-09
+  structure  k=8  GAINED: EA-02, EA-13, MCA-01   LOST: none
+  fixed      k=3  GAINED: EA-13   LOST: EA-10, MCA-03
+  fixed      k=8  GAINED: EA-13, MCR-02   LOST: EA-10, MCA-03, MCA-04
+
+Coverage changes of 0.10 or more (vector -> hybrid):
+  EA-01   structure  k=3  0.331 -> 0.816
+  EA-02   structure  k=3  0.000 -> 0.562
+  EA-08   structure  k=3  1.000 -> 0.000
+  EA-09   structure  k=3  1.000 -> 0.000
+  EA-13   structure  k=3  0.000 -> 1.000
+  MCA-01  structure  k=3  0.000 -> 1.000
+  EA-02   structure  k=8  0.000 -> 0.569
+  EA-13   structure  k=8  0.000 -> 1.000
+  MCA-01  structure  k=8  0.000 -> 1.000
+  MCA-05  structure  k=8  0.491 -> 0.889
+  MCA-06  structure  k=8  0.634 -> 1.000
+  EA-01   fixed      k=3  0.306 -> 0.632
+  EA-07   fixed      k=3  0.755 -> 1.000
+  EA-10   fixed      k=3  1.000 -> 0.000
+  EA-13   fixed      k=3  0.000 -> 1.000
+  MCA-03  fixed      k=3  0.830 -> 0.000
+  MCA-06  fixed      k=3  1.000 -> 0.771
+  MCA-09  fixed      k=3  0.609 -> 1.000
+  EA-02   fixed      k=8  0.389 -> 0.656
+  EA-10   fixed      k=8  1.000 -> 0.000
+  EA-13   fixed      k=8  0.000 -> 1.000
+  MCA-03  fixed      k=8  0.879 -> 0.000
+  MCA-04  fixed      k=8  0.519 -> 0.000
+  MCA-05  fixed      k=8  0.883 -> 0.278
+  MCR-02  fixed      k=8  0.000 -> 1.000
+
+PASS  retrieval-proof: 30 questions x 2 strategies retrieved 8 rows each; family filter returned 8 rows; vector and hybrid compared on every answerable question (k rows each, no test documents)

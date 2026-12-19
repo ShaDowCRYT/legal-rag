@@ -9,7 +9,10 @@
 // Then: hit@3 and hit@8 per strategy (answerable questions), and the top-1 similarity
 // range for answerable vs unanswerable questions. This is DATA for choosing the
 // threshold; the script draws no conclusion.
-// Last part: the filtered-search check (category "family", k = 8 must return 8 rows).
+// Then: the filtered-search check (category "family", k = 8 must return 8 rows).
+// Last part (Phase 5A): VECTOR vs HYBRID for both strategies and k = 3 / 8 on every
+// answerable question: hit@3, hit@8, average expected-section coverage (the same
+// measure as the evaluation), and the questions that GAINED or LOST a hit.
 
 import path from "node:path";
 import { assertLocalDatabase, f3, firstMatchRank, importServer, median, readQuestions, root } from "./lib/server.mjs";
@@ -19,7 +22,8 @@ const failures = [];
 
 const url = assertLocalDatabase();
 const { createPool } = await importServer("src/db/pool.ts");
-const { retrieve, filtersSchema, RETRIEVAL_SQL, retrievalParams } = await importServer("src/query/retrieve.ts");
+const { retrieve, filtersSchema, PgRetriever, RETRIEVAL_SQL, retrievalParams } = await importServer("src/query/retrieve.ts");
+const { coverage, structureChunkBody } = await importServer("src/eval/coverage.ts");
 const { TransformersEmbedder } = await importServer("src/ingestion/model.ts");
 const { DEFAULT_EMBEDDING_MODEL } = await importServer("src/config/limits.ts");
 
@@ -89,13 +93,85 @@ try {
   console.log(`same query with sequential scans disabled: ${forced.length} rows`);
   if (rows.length !== 8) failures.push(`family filter returned ${rows.length} rows instead of 8`);
   if (forced.length !== 8) failures.push(`family filter (seq scan off) returned ${forced.length} rows instead of 8`);
+  // Phase 5A: vector vs hybrid.
+  console.log("");
+  console.log("=== Vector vs hybrid (answerable questions, test documents excluded) ===");
+  const retriever = new PgRetriever(pool);
+  const provisionCache = new Map();
+  const provisionText = async (label) => {
+    if (!provisionCache.has(label)) {
+      const { rows } = await pool.query(
+        `SELECT c.text FROM chunks c JOIN documents d ON d.id = c.document_id
+          WHERE c.strategy = 'structure' AND c.citation_label = $1 AND NOT d.is_test ORDER BY c.ordinal`,
+        [label],
+      );
+      provisionCache.set(label, rows.length ? rows.map((r) => structureChunkBody(r.text)).join("\n") : null);
+    }
+    return provisionCache.get(label);
+  };
+  const matches = (c, label) => (c.refs ?? []).some((ref) => `${c.instrument}, ${ref}` === label);
+  const answerable = questions.filter((q) => q.answerable);
+  const cmp = []; // { id, mode, strategy, k, hit, coverage }
+  for (const q of answerable) {
+    const embedding = await embedder.embedQuery(q.question);
+    for (const mode of ["vector", "hybrid"]) {
+      for (const strategy of ["structure", "fixed"]) {
+        for (const k of [3, 8]) {
+          const chunks = await retriever.retrieve({ embedding, strategy, k, filters, mode, queryText: q.question });
+          if (chunks.length !== k) failures.push(`${q.id} [${mode}/${strategy}/k${k}]: ${chunks.length} rows instead of ${k}`);
+          if (chunks.some((c) => c.isTest)) failures.push(`${q.id} [${mode}/${strategy}/k${k}]: a test document was returned`);
+          const cov = [];
+          for (const label of q.expected_citations) {
+            const text = chunks.some((c) => matches(c, label)) ? await provisionText(label) : null;
+            cov.push(text === null ? 0 : coverage(text, chunks.map((c) => c.text)));
+          }
+          cmp.push({ id: q.id, mode, strategy, k, hit: firstMatchRank(chunks, q.expected_citations) !== null, coverage: cov.reduce((s, v) => s + v, 0) / cov.length });
+        }
+      }
+    }
+  }
+  const pct = (n, d) => `${n}/${d} (${((n / d) * 100).toFixed(1)}%)`;
+  console.log("mode    strategy   hit@3            hit@8            avg coverage k=3  avg coverage k=8");
+  for (const mode of ["vector", "hybrid"]) {
+    for (const strategy of ["structure", "fixed"]) {
+      const at = (k) => cmp.filter((r) => r.mode === mode && r.strategy === strategy && r.k === k);
+      const hits = (k) => at(k).filter((r) => r.hit).length;
+      const avg = (k) => f3(at(k).reduce((s, r) => s + r.coverage, 0) / at(k).length);
+      console.log(`${mode.padEnd(8)}${strategy.padEnd(11)}${pct(hits(3), at(3).length).padEnd(17)}${pct(hits(8), at(8).length).padEnd(17)}${avg(3).padEnd(18)}${avg(8)}`);
+    }
+  }
+  console.log("");
+  console.log("Questions that GAINED or LOST a hit when switching vector -> hybrid:");
+  for (const strategy of ["structure", "fixed"]) {
+    for (const k of [3, 8]) {
+      const hitOf = (mode, id) => cmp.find((r) => r.mode === mode && r.strategy === strategy && r.k === k && r.id === id).hit;
+      const gained = answerable.filter((q) => !hitOf("vector", q.id) && hitOf("hybrid", q.id)).map((q) => q.id);
+      const lost = answerable.filter((q) => hitOf("vector", q.id) && !hitOf("hybrid", q.id)).map((q) => q.id);
+      console.log(`  ${strategy.padEnd(10)} k=${k}  GAINED: ${gained.join(", ") || "none"}   LOST: ${lost.join(", ") || "none"}`);
+    }
+  }
+  console.log("");
+  console.log("Coverage changes of 0.10 or more (vector -> hybrid):");
+  let anyChange = false;
+  for (const strategy of ["structure", "fixed"]) {
+    for (const k of [3, 8]) {
+      for (const q of answerable) {
+        const covOf = (mode) => cmp.find((r) => r.mode === mode && r.strategy === strategy && r.k === k && r.id === q.id).coverage;
+        if (Math.abs(covOf("hybrid") - covOf("vector")) >= 0.1) {
+          anyChange = true;
+          console.log(`  ${q.id.padEnd(8)}${strategy.padEnd(10)} k=${k}  ${f3(covOf("vector"))} -> ${f3(covOf("hybrid"))}`);
+        }
+      }
+    }
+  }
+  if (!anyChange) console.log("  none");
 } finally {
   await pool.end();
 }
 
 console.log("");
 if (failures.length === 0) {
-  console.log(`PASS  retrieval-proof: ${questions.length} questions x 2 strategies retrieved ${K} rows each; family filter returned 8 rows`);
+  console.log(`PASS  retrieval-proof: ${questions.length} questions x 2 strategies retrieved ${K} rows each; family filter returned 8 rows; vector and hybrid compared on every answerable question (k rows each, no test documents)`);
 } else {
   for (const f of failures) console.log(`FAIL  ${f}`);
   process.exitCode = 1;

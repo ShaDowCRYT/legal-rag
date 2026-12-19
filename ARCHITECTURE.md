@@ -180,3 +180,88 @@ Code in `server/src/eval/`, scripts in `scripts/`. Method details (matching rule
 - `run-eval.mjs` runs each (question, configuration) through `runChat()`, one at a time. Results are appended to `results.jsonl` immediately, so a stopped run resumes with the same `--run-id` and never repeats a paid call. Timeouts, network errors, 429 and 5xx are retried up to 3 times (2, 4, 8 s). A question that still fails is not recorded, so the next run tries it again. Paid runs print the number of calls and a cost range and need `--yes`; they stop in peak hours (also between questions) unless `--allow-peak`. `--dry-run` uses the fake answer model with zero prices. The evaluation calls `runChat()` directly, so the API's rate limit does not apply to it.
 - Outputs in `eval/results/<run_id>/`: `results.jsonl`, `summary.json`, `marking.csv` (UTF-8 with BOM, CRLF, for Excel; once the owner has marked it, a re-run writes `marking.new.csv` instead and never overwrites the marks), and `DRAFT-UNVERIFIED-QUESTIONS.txt` while any question is unverified.
 - `eval-summary.mjs` joins the owner's marks with `results.jsonl`, counts only marked rows (lists the rest), and writes the table into EVALUATION.md between the RESULTS markers only.
+
+## Phase 5A: hybrid search
+
+`RETRIEVAL_MODE` (env) chooses the default: `vector` (the default, unchanged since Phase 2) or `hybrid`. A request can override it with the optional body field `"retrieval": "vector" | "hybrid"`. Every `query_logs` row records the mode used (column `retrieval`, migration 004).
+
+Hybrid search combines two ranked lists of chunks, built in ONE SQL query (`HYBRID_SQL` in `server/src/query/retrieve.ts`):
+
+1. **Vector list**: the 50 chunks nearest to the question's embedding (the question WITH the query prefix), as in vector mode.
+2. **Keyword list**: first, chunks whose stored metadata matches a provision named in the question; then up to 50 full-text matches. Both use the question WITHOUT the prefix (the prefix words would only add noise).
+
+Every filter (strategy, test documents, category, document ids, dates) sits in one `base` step that BOTH lists read from, so a filtered-out chunk can never enter either list.
+
+### Full-text search: the 'english' configuration
+
+Migration `004_hybrid_search.sql` adds a generated column `search_tsv` (citation label + heading + text) and a GIN index on it. Postgres keeps the column up to date by itself.
+
+I chose the built-in **`english`** text search configuration, for two reasons:
+
+- It **stems** words, so "deserted", "desertion" and "deserts" all become `desert`. The `simple` configuration only lowercases, so the question "deserted" would miss a section that says "desertion".
+- It **drops stop words** ("the", "of", "a"), which would otherwise match every chunk.
+
+Legal citations survive it: `to_tsvector('english', 's.17 r.15')` keeps `s.17` and `r.15` as tokens. The question's stemmed words are joined with OR (any word may match), and the matches are ranked with `ts_rank_cd` (it rewards matching words that appear close together). An AND search ("every word must match", `plainto_tsquery`) was too strict for natural questions: measured on the owner's 30 questions, 29 matched 0 of the 871 structure chunks. The OR search matches many chunks instead (53 to 870 per question), and the ranking decides which ones count.
+
+### Provision references
+
+`server/src/query/references.ts` finds references in the question: "section 17", "s.17", "s 17", "sec. 17", "rule 15", "r.15", "Order V r.15", "Order V rule 15", "rule 15 of Order V", and the instrument names (Evidence Act, Matrimonial Causes Act, Matrimonial Causes Rules). They are matched against each chunk's STORED metadata (`metadata.refs`, `metadata.instrument`), never by searching the text.
+
+- With an instrument named, only that instrument's provision matches.
+- With no instrument, the number matches in every instrument (s.17 of the Evidence Act and s.17 of the Matrimonial Causes Act).
+- A rule number with no Order ("rule 15") matches rule 15 in every Order.
+
+These reference matches go at the top of the keyword list.
+
+### Reciprocal Rank Fusion (RRF), constant 60
+
+The two lists have scores that cannot be compared: cosine similarity (0 to 1) and `ts_rank_cd` (any positive number). RRF ignores the scores and uses only the **ranks**. A chunk's RRF score adds up, over the lists the chunk appears in:
+
+```
+1 / (60 + rank)
+```
+
+**Worked example.** Three chunks:
+
+| Chunk | Vector rank | Keyword rank | RRF score |
+|---|---|---|---|
+| A | 1 | not in list | 1/61 = 0.0164 |
+| B | 3 | 2 | 1/63 + 1/62 = 0.0159 + 0.0161 = 0.0320 |
+| C | not in list | 1 | 1/61 = 0.0164 |
+
+Final order: **B, then A and C**. B is not first in either list, but it is good in both, so it wins. A and C tie on RRF. The tie is broken by (1) found by both lists, then (2) higher vector similarity.
+
+The constant 60 is the value from the original RRF paper. It keeps the gap between rank 1 and rank 2 small (0.0164 against 0.0161), so one list cannot dominate just by putting a chunk first.
+
+**Named provisions come first** (`server/src/query/fusion.ts`). A chunk that matches a provision named in the question is placed above every other chunk, whatever its RRF score. Why: with pure RRF, the s.17 chunk found only by the keyword list scores 1/61 = 0.0164, while a chunk at rank 1 in one list and rank 3 in the other scores 0.0323. So "What does section 17 of the Evidence Act say?" could lose s.17 from the top k. This happened on the real data with fixed-size chunks.
+
+### The threshold in hybrid mode
+
+In vector mode the first chunk has the highest similarity. In hybrid mode it may not: a named provision or a keyword match can come first with a low similarity. So the refusal check uses the **highest vector similarity among the final k chunks** (`answerQuestion()` in `chat.ts`).
+
+Every chunk in the final list carries its real vector similarity, even one found only by the keyword list: the SQL computes the distance for every chunk in `base`.
+
+The meaning of the threshold stays the same in both modes: "is at least one retrieved chunk close enough in meaning to the question?" Tests in `hybrid.test.ts` show both sides of the check:
+
+- a low-similarity first chunk plus a high second chunk is answered;
+- all chunks below the threshold are refused with no model call.
+
+### What the real data showed
+
+`node scripts/retrieval-proof.mjs` (last part) compares the two modes on the owner's questions.
+
+The OR keyword search matches many chunks on at least one word (up to 870 of 871). RRF rewards a chunk that is in BOTH lists, even at low ranks: vector 12 + keyword 15 scores 0.027. That beats a chunk at vector rank 1 that the keyword list missed (0.0164). So hybrid can push down the chunk that vector search had at rank 1.
+
+This is a known property of RRF with a broad keyword list. It is reported, not tuned away against the evaluation questions.
+
+### Limits
+
+- In hybrid mode the vector list is an exact scan of the filtered chunks, not the HNSW index. At 1,275 chunks this takes milliseconds. It would need a rewrite for a much larger collection.
+- "sections 15 and 16" finds only s.15 (the second number has no "section" word before it).
+- "rule 15" with no Order matches rule 15 in every Order. If many Orders have a rule 15, they can fill the top k.
+
+## Phase 5A: run verification, report sections and carried marks
+
+- `scripts/verify-run.mjs --run-id <id>` compares each result's question with `eval/questions.json`: the verified flag, the question text, `expected_citations` and the expected answer. When everything matches, it writes `VERIFIED.txt`, removes `DRAFT-UNVERIFIED-QUESTIONS.txt` and sets `"draft": false` in `summary.json`. If anything differs, it lists the differences and changes nothing. It never edits `results.jsonl` or `marking.csv`.
+- `scripts/eval-report.mjs --run-id <id>` fills three marked blocks of EVALUATION.md from `results.jsonl` and `query_logs`: THRESHOLD-DATA, INJECTION and COST. It never touches text outside its markers.
+- `run-eval.mjs --carry-marks-from <old-run-id>` copies the owner's marks from an older run, only when the result is the same: the same question, strategy and k, the exact same answer text, and the exact same cited labels in the same order. Every row of the new `marking.csv` says where its marks came from (`mark_source`: `carried from <run-id>` or `new`). `eval-summary.mjs` reports how many marks were carried and how many are new.

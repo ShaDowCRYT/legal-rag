@@ -3,7 +3,7 @@ import type { Embedder } from "../ingestion/model.js";
 import { detectInjection, INJECTION_REFUSAL, injectedClaims, postCheck } from "./injection.js";
 import { buildMessages, REFUSAL, type PromptSource } from "./prompt.js";
 import type { AnswerProvider, Usage } from "./provider.js";
-import { filtersSchema, type RetrievedChunk, type Retriever } from "./retrieve.js";
+import { filtersSchema, RETRIEVAL_MODES, type RetrievalMode, type RetrievedChunk, type Retriever } from "./retrieve.js";
 
 // POST /v1/chat, step by step:
 // 1. embed the question WITH the query prefix;
@@ -19,6 +19,8 @@ export const chatBodySchema = z.strictObject({
   strategy: z.enum(["fixed", "structure"]).default("structure"),
   k: z.number().int().min(1).max(20).default(3),
   filters: filtersSchema.default({ includeTestDocuments: false }),
+  /** "vector" or "hybrid"; when absent, RETRIEVAL_MODE from env is used. */
+  retrieval: z.enum(RETRIEVAL_MODES).optional(),
 });
 
 export type ChatRequest = z.infer<typeof chatBodySchema>;
@@ -40,6 +42,8 @@ export type ChatDeps = {
   /** null when the answer model is not configured (DEEPSEEK_* / ANSWER_MODEL missing). */
   provider: AnswerProvider | null;
   similarityThreshold: number;
+  /** RETRIEVAL_MODE from env; "vector" when not given. */
+  defaultRetrieval?: RetrievalMode;
   warn?: (message: string) => void;
 };
 
@@ -59,6 +63,9 @@ export type ChatDetails = {
   /** The retrieved chunks, in rank order (rank = index + 1). */
   chunks: RetrievedChunk[];
   answerModel: string | null;
+  retrieval: RetrievalMode;
+  /** The highest vector similarity among the retrieved chunks (what the threshold compares). */
+  bestSimilarity: number | null;
 };
 
 export async function answerQuestion(deps: ChatDeps, request: ChatRequest): Promise<ChatResponse> {
@@ -72,11 +79,14 @@ export async function answerQuestionDetailed(
   const retrievalStart = performance.now();
   const embedder = await deps.embedder();
   const embedding = await embedder.embedQuery(request.question);
+  const retrieval: RetrievalMode = request.retrieval ?? deps.defaultRetrieval ?? "vector";
   const chunks = await deps.retriever.retrieve({
-    embedding,
+    embedding, // the question WITH the query prefix
     strategy: request.strategy,
     k: request.k,
     filters: request.filters,
+    mode: retrieval,
+    queryText: request.question, // WITHOUT the prefix: for the keyword list only
   });
 
   const detections = new Map<number, ReturnType<typeof detectInjection>>();
@@ -90,12 +100,14 @@ export async function answerQuestionDetailed(
   const retrieved = chunks.map((c) => ({ chunkId: c.chunkId, label: c.label, score: c.score, flagged: detections.has(c.chunkId) }));
   const retrievalMs = Math.round(performance.now() - retrievalStart);
 
-  // Threshold: compare the best SIMILARITY with the threshold. No model call below it.
-  const best = chunks[0]?.score ?? -Infinity;
-  if (chunks.length === 0 || best < deps.similarityThreshold) {
+  // Threshold: compare the highest vector SIMILARITY among the final chunks with the
+  // threshold. In hybrid mode the chunks are ordered by RRF score, which is NOT a
+  // similarity, so the first chunk is not necessarily the most similar: take the maximum.
+  const best = chunks.length === 0 ? null : Math.max(...chunks.map((c) => c.score));
+  if (best === null || best < deps.similarityThreshold) {
     return {
       response: { answer: REFUSAL, refused: true, flagged: false, warnings: [], citations: [], retrieved },
-      details: { refusalReason: "threshold", retrievalMs, modelMs: null, chunks, answerModel: null },
+      details: { refusalReason: "threshold", retrievalMs, modelMs: null, chunks, answerModel: null, retrieval, bestSimilarity: best },
     };
   }
 
@@ -137,7 +149,7 @@ export async function answerQuestionDetailed(
       retrieved,
       usage: completion.usage,
     },
-    details: { refusalReason, retrievalMs, modelMs, chunks, answerModel: completion.model },
+    details: { refusalReason, retrievalMs, modelMs, chunks, answerModel: completion.model, retrieval, bestSimilarity: best },
   };
 }
 

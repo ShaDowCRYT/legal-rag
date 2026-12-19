@@ -135,4 +135,13 @@ describe("loadEnv", () => {
       expect.objectContaining({ message: expect.not.stringContaining(secret) }),
     );
   });
+  it("RETRIEVAL_MODE defaults to vector (also when empty) and accepts hybrid", () => {
+    expect(loadEnv({ DATABASE_URL: goodUrl }).RETRIEVAL_MODE).toBe("vector");
+    expect(loadEnv({ DATABASE_URL: goodUrl, RETRIEVAL_MODE: "" }).RETRIEVAL_MODE).toBe("vector");
+    expect(loadEnv({ DATABASE_URL: goodUrl, RETRIEVAL_MODE: "hybrid" }).RETRIEVAL_MODE).toBe("hybrid");
+  });
+
+  it("rejects an unknown RETRIEVAL_MODE and names the variable", () => {
+    expect(() => loadEnv({ DATABASE_URL: goodUrl, RETRIEVAL_MODE: "bm25" })).toThrow(/RETRIEVAL_MODE/);
+  });
 });

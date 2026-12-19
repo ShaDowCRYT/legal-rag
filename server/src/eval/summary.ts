@@ -23,12 +23,18 @@ export type MarkCheck = {
   unmarked: string[]; // "EA-03 [fixed-k3]"
   invalid: string[]; // "EA-03 [fixed-k3]: answer_correct must be yes, partly or no"
   missingFromResults: string[];
+  /** Counted rows whose marks were carried from another run (mark_source "carried from <run>"). */
+  carried: number;
+  /** Counted rows marked by the owner in this run (mark_source "new", or no mark_source column). */
+  newMarks: number;
+  /** The run(s) marks were carried from. */
+  carriedFrom: string[];
 };
 
 export function checkMarks(csvText: string, records: EvalRecord[]): MarkCheck {
   const rows = parseCsvObjects(csvText, "id");
   const byKey = new Map(records.map((r) => [key(r.id, r.config), r]));
-  const out: MarkCheck = { marked: [], unmarked: [], invalid: [], missingFromResults: [] };
+  const out: MarkCheck = { marked: [], unmarked: [], invalid: [], missingFromResults: [], carried: 0, newMarks: 0, carriedFrom: [] };
   for (const row of rows) {
     const name = `${row.id} [${row.config}]`;
     const record = byKey.get(key(row.id ?? "", row.config ?? ""));
@@ -56,11 +62,24 @@ export function checkMarks(csvText: string, records: EvalRecord[]): MarkCheck {
       out.invalid.push(`${name}: citation_correct must be yes or no (found "${row.citation_correct}")`);
       continue;
     }
+    const source = (row.mark_source ?? "").trim();
+    const from = /^carried from (.+)$/.exec(source)?.[1];
+    if (from) {
+      out.carried += 1;
+      if (!out.carriedFrom.includes(from)) out.carriedFrom.push(from);
+    } else {
+      out.newMarks += 1;
+    }
     out.marked.push({
       record,
       answerCorrect: answer as MarkedRow["answerCorrect"],
       citationCorrect: citation === "" ? null : (citation as MarkedRow["citationCorrect"]),
     });
+  }
+  // A result with NO row in marking.csv is not marked either: list it, never count it.
+  const rowKeys = new Set(rows.map((r) => key(r.id ?? "", r.config ?? "")));
+  for (const record of records) {
+    if (!rowKeys.has(key(record.id, record.config))) out.unmarked.push(`${record.id} [${record.config}] (no row in marking.csv)`);
   }
   return out;
 }
@@ -123,18 +142,24 @@ export function resultsMarkdown(runId: string, rows: ConfigRow[], check: MarkChe
     "|---|---|---|---|---|---|---|---|---|---|---|",
     ...rows.map((r) => `| ${r.config} | ${r.counted} of ${r.total} | ${r.hitAtK} | ${r.coverage} | ${r.answers} | ${r.citations} | ${r.correctRefusals} | ${r.wrongRefusals} | ${r.flagged} | ${r.avgCost} | ${r.avgLatency} |`),
   ];
+  if (check.carried > 0) lines.push("", `Marks: ${check.carried} carried from ${check.carriedFrom.join(", ")} (identical answer and citations), ${check.newMarks} new.`);
   if (check.unmarked.length > 0) lines.push("", `Not counted (not marked yet): ${check.unmarked.length} row(s).`);
   return lines.join("\n");
 }
 
-/** Replaces the text between the markers; refuses if the markers are missing, repeated or in the wrong order. */
-export function replaceBetweenMarkers(markdown: string, content: string): string {
-  const starts = markdown.split(START).length - 1;
-  const ends = markdown.split(END).length - 1;
-  const s = markdown.indexOf(START);
-  const e = markdown.indexOf(END);
+/**
+ * Replaces the text between <!-- NAME:START --> and <!-- NAME:END --> (default NAME: RESULTS);
+ * refuses if the markers are missing, repeated or in the wrong order. Nothing outside changes.
+ */
+export function replaceBetweenMarkers(markdown: string, content: string, name = "RESULTS"): string {
+  const start = `<!-- ${name}:START -->`;
+  const end = `<!-- ${name}:END -->`;
+  const starts = markdown.split(start).length - 1;
+  const ends = markdown.split(end).length - 1;
+  const s = markdown.indexOf(start);
+  const e = markdown.indexOf(end);
   if (starts !== 1 || ends !== 1 || e < s) {
-    throw new Error(`EVALUATION.md must contain ${START} and ${END} exactly once each, in that order.`);
+    throw new Error(`EVALUATION.md must contain ${start} and ${end} exactly once each, in that order.`);
   }
-  return `${markdown.slice(0, s + START.length)}\n${content}\n${markdown.slice(e)}`;
+  return `${markdown.slice(0, s + start.length)}\n${content}\n${markdown.slice(e)}`;
 }

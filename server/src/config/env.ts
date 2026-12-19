@@ -51,6 +51,9 @@ export const envObjectSchema = z.object({
   INGESTION_MANIFEST: z.string().min(1).default("data/documents.json"),
   INGESTION_WORKER: z.enum(["on", "off"]).default("on"),
 
+  // Retrieval for /v1/chat when the request does not say: "vector" (baseline) or "hybrid".
+  RETRIEVAL_MODE: z.enum(["vector", "hybrid"]).default("vector"),
+
   // Chat (Phase 2).
   // If the best retrieved chunk's cosine SIMILARITY is below this, the answer is
   // "I do not know based on these documents." and the model is not called.

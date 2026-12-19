@@ -1,11 +1,16 @@
 // Evaluation runner. Run from the repo root. Examples:
-//   node scripts/run-eval.mjs --dry-run                                  (all configurations, fake answer model, free)
+//   node scripts/run-eval.mjs --dry-run                                  (Phase 4 set, fake answer model, free)
 //   node scripts/run-eval.mjs --run-id eval-1 --yes                      (FULL run: 5 configurations x 30 questions, paid)
 //   node scripts/run-eval.mjs --run-id proof-1 --configs main --only EA-03,MCA-04,UN-01 --yes
+//   node scripts/run-eval.mjs --run-id eval-hybrid-1 --configs hybrid --carry-marks-from eval-final-1 --yes
 // Options:
 //   --run-id <id>      results go to eval/results/<id>/; the SAME id resumes a stopped run
-//   --configs <list>   main | injection | all (default) | comma list of ids (fixed-k3, fixed-k8,
-//                      structure-k3, structure-k8, injection-structure-k3)
+//   --configs <list>   main | injection | hybrid | all | comma list of ids (fixed-k3, fixed-k8,
+//                      structure-k3, structure-k8, injection-structure-k3, hybrid-fixed-k3,
+//                      hybrid-fixed-k8, hybrid-structure-k3, hybrid-structure-k8).
+//                      Without --configs: main + injection (the Phase 4 set, vector search).
+//   --carry-marks-from <run-id>  copy your marks from an older run where the result is identical
+//                      (same question, strategy, k; exact same answer text and cited labels)
 //   --only <ids>       comma list of question ids
 //   --dry-run          fake answer model, cost 0 (retrieval is real)
 //   --yes              needed before any PAID call (the estimate is printed first)
@@ -14,6 +19,7 @@
 // and writes a query_logs row. One request at a time; 429 / 5xx / timeouts are retried
 // up to 3 times with backoff.
 
+import fs from "node:fs";
 import path from "node:path";
 import { assertLocalDatabase, importServer, root } from "./lib/server.mjs";
 
@@ -40,7 +46,7 @@ const { loadEnv } = await importServer("src/config/env.ts");
 const env = loadEnv(process.env);
 const { loadQuestions, questionCounts } = await importServer("src/eval/questions.ts");
 const runner = await importServer("src/eval/runner.ts");
-const { CONFIGS, DRAFT_BANNER, isDraft, pendingWork, readRecords, runEval, writeOutputs } = runner;
+const { DRAFT_BANNER, isDraft, pendingWork, readRecords, runEval, selectConfigs, writeOutputs } = runner;
 
 // 1. Questions: validate (stop if invalid) and count.
 let questions;
@@ -64,21 +70,32 @@ if (only) {
 }
 
 // 2. Configurations.
-const configArg = value("--configs") ?? "all";
-const configs =
-  configArg === "all" ? CONFIGS
-  : configArg === "main" || configArg === "injection" ? CONFIGS.filter((c) => c.group === configArg)
-  : CONFIGS.filter((c) => configArg.split(",").map((s) => s.trim()).includes(c.id));
+const configArg = value("--configs");
+const configs = selectConfigs(configArg);
 if (configs.length === 0) {
   console.log(`FAIL  no configuration matches --configs ${configArg}`);
   process.exit(1);
+}
+
+// Carried marks: the older run must exist and have a marking.csv (checked before any call).
+const carryFrom = value("--carry-marks-from");
+if (carryFrom !== undefined) {
+  if (!/^[A-Za-z0-9._-]{1,60}$/.test(carryFrom) || carryFrom === runId) {
+    console.log("FAIL  --carry-marks-from needs another run id (letters, digits, . _ -)");
+    process.exit(1);
+  }
+  if (!fs.existsSync(path.join(root, "eval", "results", carryFrom, "marking.csv"))) {
+    console.log(`FAIL  --carry-marks-from ${carryFrom}: eval/results/${carryFrom}/marking.csv not found`);
+    process.exit(1);
+  }
 }
 
 const outDir = path.join(root, "eval", "results", runId);
 const done = readRecords(path.join(outDir, "results.jsonl"));
 const work = pendingWork(questions, configs, done);
 console.log(`Run id: ${runId}   mode: ${dryRun ? "DRY RUN (fake answer model, cost 0)" : "REAL (DeepSeek)"}`);
-console.log(`Configurations: ${configs.map((c) => c.id).join(", ")}`);
+console.log(`Configurations: ${configs.map((c) => `${c.id} (${c.retrieval})`).join(", ")}`);
+if (carryFrom) console.log(`Carry marks from: ${carryFrom}`);
 console.log(`Questions: ${questions.map((q) => q.id).join(", ")}`);
 console.log(`To do: ${work.length} (question x configuration); already done in this run: ${questions.length * configs.length - work.length}`);
 if (isDraft(questions)) banner(DRAFT_BANNER);
@@ -162,12 +179,13 @@ try {
 }
 
 // 5. Files.
-const { summary, records, markingWritten } = writeOutputs(outDir, runId, questions, configs);
+const { summary, records, markingWritten, carried } = writeOutputs(outDir, runId, questions, configs, carryFrom);
 console.log("");
 console.log(`New results: ${outcome.newRecords}   new ${dryRun ? "FAKE (free) " : ""}model calls: ${outcome.newModelCalls}   skipped (already done): ${outcome.skipped}   failed: ${outcome.failed.length}`);
 for (const f of outcome.failed) console.log(`  failed: ${f.id} [${f.config}]: ${f.error}`);
 console.log(`Records in this run: ${records.length}   total cost of this run: $${summary.total_cost_usd}`);
 console.log(`Files: ${path.relative(root, outDir)}${path.sep}  results.jsonl, summary.json, ${path.basename(markingWritten)}${isDraft(questions) ? ", DRAFT-UNVERIFIED-QUESTIONS.txt" : ""}`);
+if (carried) console.log(`Marks carried from ${carried.from}: ${carried.count} of ${records.length} rows (identical answer and cited labels); new (unmarked): ${records.length - carried.count}`);
 if (path.basename(markingWritten) !== "marking.csv") console.log("NOTE: marking.csv already has your marks, so the new table was written to marking.new.csv (your marks are untouched).");
 if (isDraft(questions)) banner(DRAFT_BANNER);
 if (outcome.stoppedReason || outcome.failed.length > 0) {

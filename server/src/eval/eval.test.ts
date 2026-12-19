@@ -10,8 +10,9 @@ import { coverage, structureChunkBody } from "./coverage.js";
 import { BOM, csvCell, parseCsv, parseCsvObjects, toCsv } from "./csv.js";
 import { allExpectedHit, citationMatch, firstHitRank, matchedCitations } from "./matching.js";
 import { parseQuestions, questionCounts, type EvalQuestion } from "./questions.js";
-import { CONFIGS, DRAFT_BANNER, markingCsv, readRecords, runEval, writeOutputs, type EvalRecord } from "./runner.js";
+import { carryMarks, CONFIGS, DRAFT_BANNER, hasOwnerMarks, markingCsv, readRecords, runEval, selectConfigs, writeOutputs, type EvalRecord } from "./runner.js";
 import { checkMarks, END, replaceBetweenMarkers, START, summarise } from "./summary.js";
+import { checkRunQuestions } from "./verifyRun.js";
 
 const q = (over: Partial<EvalQuestion> & { id: string }): EvalQuestion => ({
   question: `Question ${over.id}?`,
@@ -231,7 +232,8 @@ describe("eval runner", () => {
     await runEval(deps);
     writeOutputs(dir, "test-run", qs, deps.configs);
     const file = path.join(dir, "marking.csv");
-    const marked = fs.readFileSync(file, "utf8").replace(/,,,\r\n/, ",yes,yes,\r\n");
+    const marked = fs.readFileSync(file, "utf8").replace(/,,,new\r\n/, ",yes,yes,,new\r\n");
+    expect(marked).toContain(",yes,yes,,new\r\n"); // the mark really was written
     fs.writeFileSync(file, marked);
     const { markingWritten } = writeOutputs(dir, "test-run", qs, deps.configs);
     expect(path.basename(markingWritten)).toBe("marking.new.csv");
@@ -285,7 +287,8 @@ describe("eval-summary", () => {
       records,
     );
     expect(check.marked).toHaveLength(0);
-    expect(check.unmarked).toEqual(["EA-01 [fixed-k3] (citation_correct is empty)"]);
+    // UN-01 has no row in this file, so it is listed too (Phase 5A fix).
+    expect(check.unmarked).toEqual(["EA-01 [fixed-k3] (citation_correct is empty)", "UN-01 [fixed-k3] (no row in marking.csv)"]);
     expect(check.invalid[0]).toMatch(/EA-02 \[fixed-k3\]: answer_correct must be yes, partly or no/);
   });
 
@@ -302,9 +305,182 @@ describe("eval-summary", () => {
     const rows = parseCsvObjects(text, "id");
     expect(Object.keys(rows[0]!)).toEqual([
       "id", "config", "question", "expected_answer", "answer", "cited_labels", "expected_citations",
-      "retrieval_hit", "citation_match", "refused", "answer_correct", "citation_correct", "notes",
+      "retrieval_hit", "citation_match", "refused", "answer_correct", "citation_correct", "notes", "mark_source",
     ]);
-    expect(rows.every((r) => r.answer_correct === "" && r.citation_correct === "" && r.notes === "")).toBe(true);
+    expect(rows.every((r) => r.answer_correct === "" && r.citation_correct === "" && r.notes === "" && r.mark_source === "new")).toBe(true);
     expect(rows[2]).toMatchObject({ retrieval_hit: "n/a", refused: "yes" });
+  });
+});
+
+describe("eval-summary: results with no row in marking.csv (Phase 5A fix)", () => {
+  const records = [record({ id: "EA-01", config: "fixed-k3" }), record({ id: "EA-02", config: "fixed-k3" })];
+  const full = toCsv(["id", "config", "answer_correct", "citation_correct", "notes"], [
+    { id: "EA-01", config: "fixed-k3", answer_correct: "yes", citation_correct: "yes", notes: "" },
+    { id: "EA-02", config: "fixed-k3", answer_correct: "no", citation_correct: "no", notes: "" },
+  ]);
+
+  it("with every row present, nothing is listed as not marked", () => {
+    expect(checkMarks(full, records).unmarked).toEqual([]);
+  });
+
+  // Negative control: one row removed from the marking file.
+  it("a result whose row was removed from marking.csv is listed as NOT MARKED and not counted", () => {
+    const missingRow = toCsv(["id", "config", "answer_correct", "citation_correct", "notes"], [
+      { id: "EA-01", config: "fixed-k3", answer_correct: "yes", citation_correct: "yes", notes: "" },
+    ]);
+    const check = checkMarks(missingRow, records);
+    expect(check.unmarked).toEqual(["EA-02 [fixed-k3] (no row in marking.csv)"]);
+    expect(check.marked.map((m) => m.record.id)).toEqual(["EA-01"]);
+    expect(summarise(check, records, ["fixed-k3"])[0]).toMatchObject({ counted: 1, total: 2 });
+  });
+});
+
+describe("verify-run: removing DRAFT only when nothing changed", () => {
+  const qs = [q({ id: "EA-01", verified: true }), q({ id: "UN-01", answerable: false, expected_citations: [], verified: true })];
+  const recs = [
+    record({ id: "EA-01", config: "fixed-k3", question: "Question EA-01?", expected_citations: ["Matrimonial Causes Act, s.30"] }),
+    record({ id: "UN-01", config: "fixed-k3", question: "Question UN-01?", expected_citations: [] }),
+  ];
+  const marking = [
+    { id: "EA-01", config: "fixed-k3", expected_answer: "An answer." },
+    { id: "UN-01", config: "fixed-k3", expected_answer: "An answer." },
+  ];
+
+  it("passes when every question is verified and identical to the run", () => {
+    expect(checkRunQuestions(recs, marking, qs)).toEqual({ questionsChecked: 2, differences: [], expectedAnswerSource: "marking.csv" });
+  });
+
+  // Negative controls: one change of each kind is reported.
+  it("reports an unverified question, a changed text, changed citations and a changed expected answer", () => {
+    const changed = [
+      q({ id: "EA-01", verified: false, question: "Question EA-01 changed?", expected_citations: ["Matrimonial Causes Act, s.31"], expected_answer: "Another answer." }),
+      qs[1]!,
+    ];
+    const diffs = checkRunQuestions(recs, marking, changed).differences;
+    expect(diffs).toEqual([
+      'EA-01: "verified" is not true',
+      "EA-01 [fixed-k3]: question text differs from the run",
+      'EA-01 [fixed-k3]: expected_citations differ (run: ["Matrimonial Causes Act, s.30"], now: ["Matrimonial Causes Act, s.31"])',
+      "EA-01 [fixed-k3]: expected_answer differs from the run",
+    ]);
+  });
+
+  it("uses the expected_answer recorded in results.jsonl when the run has it", () => {
+    const withAnswer = recs.map((r) => ({ ...r, expected_answer: "An answer." }));
+    expect(checkRunQuestions(withAnswer, [], qs).expectedAnswerSource).toBe("results.jsonl");
+    expect(checkRunQuestions(withAnswer.map((r) => ({ ...r, expected_answer: "Old." })), [], qs).differences).toHaveLength(2);
+  });
+});
+
+// ---------------------------------------------------------------- Phase 5A: hybrid configs and carried marks
+
+describe("hybrid configurations", () => {
+  it("--configs hybrid gives the 4 hybrid configurations, each asking for hybrid retrieval", () => {
+    const hybrid = selectConfigs("hybrid");
+    expect(hybrid.map((c) => c.id)).toEqual(["hybrid-fixed-k3", "hybrid-fixed-k8", "hybrid-structure-k3", "hybrid-structure-k8"]);
+    expect(hybrid.every((c) => c.retrieval === "hybrid" && !c.includeTestDocuments)).toBe(true);
+  });
+
+  it("without --configs the Phase 4 set runs (vector only); all = 9", () => {
+    expect(selectConfigs(undefined).map((c) => c.id)).toEqual(["fixed-k3", "fixed-k8", "structure-k3", "structure-k8", "injection-structure-k3"]);
+    expect(selectConfigs(undefined).every((c) => c.retrieval === "vector")).toBe(true);
+    expect(selectConfigs("all")).toHaveLength(9);
+    expect(selectConfigs("nope")).toHaveLength(0);
+  });
+
+  it("the runner sends the configuration's retrieval mode with each request", async () => {
+    const retriever = new FakeRetriever([chunk({ chunkId: 1 })]);
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "eval-hybrid-"));
+    const logger: QueryLogger = { write: async () => {} };
+    await runEval({
+      runId: "h", outDir: dir, questions: [q({ id: "EA-01" })], configs: selectConfigs("hybrid-structure-k3,fixed-k3"),
+      service: { chat: { embedder: async () => new FakeEmbedder(), retriever, provider: new FakeAnswerProvider("A [1]."), similarityThreshold: 0.1 }, logger, prices: null, logError: () => {} },
+      provisionText: async () => null, log: () => {},
+    });
+    expect(retriever.calls.map((c) => c.mode)).toEqual(["vector", "hybrid"]);
+  });
+});
+
+describe("--carry-marks-from", () => {
+  const MARK_HEADERS = ["id", "config", "answer_correct", "citation_correct", "notes"];
+  const old = [
+    record({ id: "EA-01", config: "fixed-k3", answer: "Leave is needed [1].", cited_labels: ["Matrimonial Causes Act, s.30"] }),
+    record({ id: "EA-02", config: "structure-k8", answer: "No [1].", cited_labels: ["Evidence Act 2011, s.84"] }),
+  ];
+  const oldCsv = toCsv(MARK_HEADERS, [
+    { id: "EA-01", config: "fixed-k3", answer_correct: "yes", citation_correct: "yes", notes: "good" },
+    { id: "EA-02", config: "structure-k8", answer_correct: "no", citation_correct: "no", notes: "" },
+  ]);
+
+  it("carries marks when question, strategy, k, answer text and cited labels are all identical", () => {
+    const now = [record({ id: "EA-01", config: "hybrid-fixed-k3", answer: "Leave is needed [1].", cited_labels: ["Matrimonial Causes Act, s.30"] })];
+    const carried = carryMarks(now, "eval-final-1", old, oldCsv);
+    expect(carried.byKey.get("EA-01|hybrid-fixed-k3")).toEqual({ answer_correct: "yes", citation_correct: "yes", notes: "good" });
+    const row = parseCsvObjects(markingCsv(now, [q({ id: "EA-01" })], carried), "id")[0]!;
+    expect(row).toMatchObject({ answer_correct: "yes", citation_correct: "yes", notes: "good", mark_source: "carried from eval-final-1" });
+  });
+
+  // Negative controls: one changed character, different labels, different k or strategy -> not carried.
+  it.each([
+    ["one changed character in the answer", record({ id: "EA-01", config: "hybrid-fixed-k3", answer: "Leave is needed [1]!", cited_labels: ["Matrimonial Causes Act, s.30"] })],
+    ["a different cited label", record({ id: "EA-01", config: "hybrid-fixed-k3", answer: "Leave is needed [1].", cited_labels: ["Matrimonial Causes Act, s.31"] })],
+    ["a different k", record({ id: "EA-01", config: "hybrid-fixed-k8", answer: "Leave is needed [1].", cited_labels: ["Matrimonial Causes Act, s.30"] })],
+    ["a different strategy", record({ id: "EA-01", config: "hybrid-structure-k3", answer: "Leave is needed [1].", cited_labels: ["Matrimonial Causes Act, s.30"] })],
+    ["a different question", record({ id: "EA-09", config: "hybrid-fixed-k3", answer: "Leave is needed [1].", cited_labels: ["Matrimonial Causes Act, s.30"] })],
+  ])("%s: NOT carried, row starts unmarked as \"new\"", (_name, rec) => {
+    const carried = carryMarks([rec], "eval-final-1", old, oldCsv);
+    expect(carried.byKey.size).toBe(0);
+    const row = parseCsvObjects(markingCsv([rec], [q({ id: rec.id })], carried), "id")[0]!;
+    expect(row).toMatchObject({ answer_correct: "", citation_correct: "", notes: "", mark_source: "new" });
+  });
+
+  it("an old row with no marks carries nothing", () => {
+    const unmarked = toCsv(MARK_HEADERS, [{ id: "EA-01", config: "fixed-k3", answer_correct: "", citation_correct: "", notes: "" }]);
+    const now = [record({ id: "EA-01", config: "hybrid-fixed-k3", answer: "Leave is needed [1].", cited_labels: ["Matrimonial Causes Act, s.30"] })];
+    expect(carryMarks(now, "r", old, unmarked).byKey.size).toBe(0);
+  });
+
+  it("carried marks do not block rewriting marking.csv; a mark the owner changed or added does", () => {
+    const now = [
+      record({ id: "EA-01", config: "hybrid-fixed-k3", answer: "Leave is needed [1].", cited_labels: ["Matrimonial Causes Act, s.30"] }),
+      record({ id: "EA-03", config: "hybrid-fixed-k3" }),
+    ];
+    const carried = carryMarks(now, "eval-final-1", old, oldCsv);
+    const generated = markingCsv(now, [q({ id: "EA-01" }), q({ id: "EA-03" })], carried);
+    expect(hasOwnerMarks(generated, carried)).toBe(false);
+    expect(hasOwnerMarks(generated)).toBe(true); // without knowing what was carried, it is protected
+    expect(hasOwnerMarks(generated.replace("good", "changed by owner"), carried)).toBe(true);
+    const rows = parseCsvObjects(generated, "id");
+    rows[1]!.answer_correct = "partly";
+    expect(hasOwnerMarks(toCsv(Object.keys(rows[0]!), rows), carried)).toBe(true);
+  });
+
+  it("eval-summary reports carried vs new marks", () => {
+    const now = [record({ id: "EA-01", config: "hybrid-fixed-k3" }), record({ id: "EA-02", config: "hybrid-fixed-k3" })];
+    const csvText = toCsv([...MARK_HEADERS, "mark_source"], [
+      { id: "EA-01", config: "hybrid-fixed-k3", answer_correct: "yes", citation_correct: "yes", notes: "", mark_source: "carried from eval-final-1" },
+      { id: "EA-02", config: "hybrid-fixed-k3", answer_correct: "no", citation_correct: "no", notes: "", mark_source: "new" },
+    ]);
+    const check = checkMarks(csvText, now);
+    expect(check).toMatchObject({ carried: 1, newMarks: 1, carriedFrom: ["eval-final-1"] });
+  });
+
+  it("writeOutputs saves the setting in run-meta.json and keeps carrying on a resumed run", () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "eval-carry-"));
+    const oldDir = path.join(root, "old");
+    const newDir = path.join(root, "new");
+    fs.mkdirSync(oldDir);
+    fs.mkdirSync(newDir);
+    fs.writeFileSync(path.join(oldDir, "results.jsonl"), old.map((r) => JSON.stringify(r)).join("\n") + "\n");
+    fs.writeFileSync(path.join(oldDir, "marking.csv"), oldCsv);
+    const rec = record({ id: "EA-01", config: "hybrid-fixed-k3", answer: "Leave is needed [1].", cited_labels: ["Matrimonial Causes Act, s.30"] });
+    fs.writeFileSync(path.join(newDir, "results.jsonl"), JSON.stringify(rec) + "\n");
+    const questions = [q({ id: "EA-01" })];
+    const first = writeOutputs(newDir, "new", questions, selectConfigs("hybrid"), "old");
+    expect(first.carried).toEqual({ from: "old", count: 1 });
+    expect(JSON.parse(fs.readFileSync(path.join(newDir, "run-meta.json"), "utf8"))).toEqual({ carry_marks_from: "old" });
+    const again = writeOutputs(newDir, "new", questions, selectConfigs("hybrid")); // resumed, no flag
+    expect(again.carried).toEqual({ from: "old", count: 1 });
+    expect(path.basename(again.markingWritten)).toBe("marking.csv");
   });
 });

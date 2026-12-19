@@ -1,0 +1,7 @@
+VERIFIED: eval-final-1
+Checked on: 2026-12-19T09:54:57.728Z
+Questions checked: 30 (all "verified": true in eval/questions.json)
+How: for every question in the run, the question text and expected_citations recorded in results.jsonl,
+and the expected_answer recorded in marking.csv, are identical to eval/questions.json today.
+The results were produced before verification; because nothing about the questions changed, they stand.
+results.jsonl and marking.csv were not modified.

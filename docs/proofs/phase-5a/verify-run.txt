@@ -1,0 +1,5 @@
+Run eval-final-1: 150 results, 30 questions checked
+Compared: "verified" flag; question text and expected_citations (from results.jsonl); expected_answer (from marking.csv)
+Wrote VERIFIED.txt; removed DRAFT-UNVERIFIED-QUESTIONS.txt; summary.json "draft": false
+results.jsonl and marking.csv unchanged: true
+PASS  verify-run: eval-final-1 is no longer DRAFT

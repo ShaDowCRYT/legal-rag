@@ -1,0 +1,9 @@
+> legal-rag-server@0.1.0 test:db
+> vitest run --config vitest.db.config.ts
+ RUN  v5.1.2 C:/Users/HomePC/Documents/Dev and Design/legal-rag/server
+ Test Files  3 passed (3)
+      Tests  33 passed (33)
+   Start at  11:22:30
+   Duration  9.32s (tests 88%, import 9%, transform 2%)
+    Isolate  3 workers spawned · ~270ms startup each (spawn + environment, per file)
+             at least ~540ms faster with isolate: false — reuses workers across files instead of one per file

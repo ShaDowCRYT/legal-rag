@@ -1,6 +1,8 @@
 import type pg from "pg";
 import { z } from "zod";
 import { query, toVectorLiteral, withTransaction } from "../db/pool.js";
+import { fuse } from "./fusion.js";
+import { parseReferences, ruleNumberPattern } from "./references.js";
 
 // Retrieval: ONE SQL query does the vector search AND every filter, in the same
 // WHERE clause. Filters (including "no test documents unless asked") are applied
@@ -34,6 +36,8 @@ export const filtersSchema = z.strictObject({
 
 export type Filters = z.infer<typeof filtersSchema>;
 export type Strategy = "fixed" | "structure";
+export type RetrievalMode = "vector" | "hybrid";
+export const RETRIEVAL_MODES = ["vector", "hybrid"] as const;
 
 export type RetrievedChunk = {
   chunkId: number;
@@ -47,6 +51,8 @@ export type RetrievedChunk = {
   score: number;
   refs: string[];
   instrument: string;
+  /** Hybrid mode only: RRF score, rank in each list, and whether a provision reference matched. */
+  hybrid?: { rrf: number; vecRank: number | null; kwRank: number | null; refMatch: boolean };
 };
 
 /** The ONLY conversion from pgvector cosine distance to similarity. */
@@ -138,13 +144,137 @@ export async function retrieve(
   });
 }
 
+// ---------------------------------------------------------------- hybrid search
+//
+// Two ranked lists, combined with Reciprocal Rank Fusion (fusion.ts):
+//   1. VECTOR list: the nearest chunks by cosine distance (the question embedded WITH
+//      the query prefix, exactly as in vector mode).
+//   2. KEYWORD list: first the chunks whose stored instrument + refs match a provision
+//      reference in the question ("section 17 of the Evidence Act"), then the chunks
+//      that match the question's words in full-text search (search_tsv, ranked with
+//      ts_rank_cd). The keyword list uses the RAW question (no query prefix).
+// Both lists come from the same "base" set, which applies EVERY filter (strategy,
+// test documents, category, document ids, years) inside this one SQL statement.
+// Every candidate keeps its vector distance, so the similarity threshold can use
+// the real vector similarity even for chunks found only by keyword.
+
+export const HYBRID_CANDIDATES = 50;
+
+export const HYBRID_SQL = `
+  WITH base AS (
+    SELECT c.id, c.citation_label, c.page, c.text, c.metadata, c.document_id, d.title, d.is_test,
+           c.embedding <=> $1::vector AS distance, c.search_tsv
+      FROM chunks c
+      JOIN documents d ON d.id = c.document_id
+     WHERE c.strategy = $2
+       AND c.embedding IS NOT NULL
+       AND ($3::boolean OR d.is_test = false)
+       AND ($4::text[] IS NULL OR d.category = ANY($4::text[]))
+       AND ($5::bigint[] IS NULL OR d.id = ANY($5::bigint[]))
+       AND ($6::int IS NULL OR d.date >= $6::int)
+       AND ($7::int IS NULL OR d.date <= $7::int)
+  ),
+  q AS (
+    -- The question's words, stemmed with the 'english' configuration, joined with OR.
+    SELECT to_tsquery('simple', string_agg(quote_literal(l), ' | ')) AS query
+      FROM unnest(tsvector_to_array(to_tsvector('english', $8::text))) AS l
+  ),
+  vec AS (
+    SELECT id, row_number() OVER (ORDER BY distance) AS r FROM base ORDER BY distance LIMIT $13
+  ),
+  ref AS (
+    SELECT id, row_number() OVER (ORDER BY distance) AS r
+      FROM base b
+     WHERE ($9::text[] IS NOT NULL AND (b.metadata->'refs') ?| $9::text[]
+            AND ($10::text[] IS NULL OR b.metadata->>'instrument' = ANY($10::text[])))
+        OR ($11::text[] IS NOT NULL AND (b.metadata->'refs') ?| $11::text[])
+        OR ($12::text IS NOT NULL AND EXISTS (
+              SELECT 1 FROM jsonb_array_elements_text(b.metadata->'refs') x WHERE x ~ $12::text))
+     ORDER BY distance LIMIT $13
+  ),
+  fts AS (
+    SELECT b.id, row_number() OVER (ORDER BY ts_rank_cd(b.search_tsv, q.query) DESC, b.distance) AS r
+      FROM base b, q
+     WHERE q.query IS NOT NULL AND b.search_tsv @@ q.query
+     ORDER BY ts_rank_cd(b.search_tsv, q.query) DESC, b.distance LIMIT $13
+  ),
+  kw AS (
+    -- Reference matches first, then full-text matches; each chunk once.
+    SELECT id, row_number() OVER (ORDER BY grp, r) AS r
+      FROM (SELECT DISTINCT ON (id) id, grp, r
+              FROM (SELECT id, 0 AS grp, r FROM ref UNION ALL SELECT id, 1 AS grp, r FROM fts) all_kw
+             ORDER BY id, grp, r) one_each
+  )
+  SELECT b.id, b.citation_label, b.page, b.text, b.metadata, b.document_id, b.title, b.is_test, b.distance,
+         vec.r AS vec_rank, kw.r AS kw_rank, (ref.id IS NOT NULL) AS ref_match
+    FROM base b
+    LEFT JOIN vec ON vec.id = b.id
+    LEFT JOIN kw ON kw.id = b.id
+    LEFT JOIN ref ON ref.id = b.id
+   WHERE vec.id IS NOT NULL OR kw.id IS NOT NULL`;
+
+export function hybridParams(args: { embedding: number[]; strategy: Strategy; filters: Filters; queryText: string }): unknown[] {
+  const refs = parseReferences(args.queryText);
+  return [
+    toVectorLiteral(args.embedding),
+    args.strategy,
+    args.filters.includeTestDocuments,
+    args.filters.categories ?? null,
+    args.filters.documentIds ?? null,
+    args.filters.dateFrom ?? null,
+    args.filters.dateTo ?? null,
+    args.queryText,
+    refs.sections.length ? refs.sections : null,
+    refs.instruments.length ? refs.instruments : null,
+    refs.rules.length ? refs.rules : null,
+    ruleNumberPattern(refs.ruleNumbers),
+    HYBRID_CANDIDATES,
+  ];
+}
+
+type HybridRow = Row & { vec_rank: string | null; kw_rank: string | null; ref_match: boolean };
+
+export async function retrieveHybrid(
+  pool: pg.Pool,
+  args: { embedding: number[]; strategy: Strategy; k: number; filters: Filters; queryText: string },
+): Promise<RetrievedChunk[]> {
+  const res = await query<HybridRow>(pool, "retrieving chunks (hybrid)", HYBRID_SQL, hybridParams(args));
+  const candidates = res.rows.map((row) => ({
+    ...rowToChunk(row),
+    id: Number(row.id),
+    vecRank: row.vec_rank === null ? null : Number(row.vec_rank),
+    kwRank: row.kw_rank === null ? null : Number(row.kw_rank),
+    refMatch: row.ref_match,
+    similarity: toSimilarity(Number(row.distance)),
+  }));
+  return fuse(candidates, args.k).map(({ id: _id, vecRank, kwRank, refMatch, similarity: _s, rrf, ...chunk }) => ({
+    ...chunk,
+    hybrid: { rrf, vecRank, kwRank, refMatch },
+  }));
+}
+
+export type RetrieveArgs = {
+  embedding: number[];
+  strategy: Strategy;
+  k: number;
+  filters: Filters;
+  /** "vector" (default) or "hybrid". */
+  mode?: RetrievalMode;
+  /** The user's question WITHOUT the query prefix (used by the keyword list only). */
+  queryText?: string;
+};
+
 export interface Retriever {
-  retrieve(args: { embedding: number[]; strategy: Strategy; k: number; filters: Filters }): Promise<RetrievedChunk[]>;
+  retrieve(args: RetrieveArgs): Promise<RetrievedChunk[]>;
 }
 
 export class PgRetriever implements Retriever {
   constructor(private readonly pool: pg.Pool) {}
-  retrieve(args: { embedding: number[]; strategy: Strategy; k: number; filters: Filters }) {
+  retrieve(args: RetrieveArgs) {
+    if ((args.mode ?? "vector") === "hybrid") {
+      if (args.queryText === undefined) throw new Error("Hybrid retrieval needs the question text.");
+      return retrieveHybrid(this.pool, { ...args, queryText: args.queryText });
+    }
     return retrieve(this.pool, args);
   }
 }
