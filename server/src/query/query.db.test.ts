@@ -3,6 +3,9 @@ import { DbError } from "../db/errors.js";
 import { toVectorLiteral } from "../db/pool.js";
 import { resetTables, testPool } from "../test/testDb.js";
 import { PgRateLimiter } from "./rateLimit.js";
+import { FakeEmbedder } from "../ingestion/model.js";
+import { chatBodySchema } from "./chat.js";
+import { PgQueryLogger, runChat } from "./service.js";
 import { filtersSchema, RETRIEVAL_SQL, retrievalParams, retrieve } from "./retrieve.js";
 
 // Real Postgres (legalrag_test) with made-up vectors; no model.
@@ -183,6 +186,57 @@ describe("Postgres rate limiter", () => {
       expect(((error as DbError).cause as { message: string }).message).toMatch(/rate_limits/);
     } finally {
       await client.query("ALTER TABLE rate_limits_hidden RENAME TO rate_limits");
+      client.release();
+    }
+  });
+});
+
+describe("query logs in Postgres (Phase 3)", () => {
+  const chatDeps = (threshold: number) => ({
+    embedder: async () => new FakeEmbedder(),
+    retriever: { retrieve: async () => [] as Awaited<ReturnType<typeof retrieve>> },
+    provider: null,
+    similarityThreshold: threshold,
+  });
+
+  it("writes one row per question (threshold refusal: no model, 0 tokens, cost 0)", async () => {
+    await pool.query("TRUNCATE query_logs");
+    const prices = { offpeak: { inputPerMtok: 0.15, cacheHitPerMtok: 0.003, outputPerMtok: 0.6 }, peak: { inputPerMtok: 0.3, cacheHitPerMtok: 0.006, outputPerMtok: 1.2 }, peakWindows: [] };
+    const result = await runChat(
+      { chat: chatDeps(0.5), logger: new PgQueryLogger(pool), prices },
+      chatBodySchema.parse({ question: "Anything?" }),
+      { source: "eval", runId: "test-run", config: "structure-k3", clientKey: null },
+    );
+    expect(result.ok).toBe(true);
+    const rows = await pool.query("SELECT source, run_id, config, refused, refusal_reason, prompt_tokens, cost_usd, peak FROM query_logs");
+    expect(rows.rows).toEqual([
+      { source: "eval", run_id: "test-run", config: "structure-k3", refused: true, refusal_reason: "threshold", prompt_tokens: 0, cost_usd: "0.00000000", peak: false },
+    ]);
+  });
+
+  it("an invalid row is refused by Postgres with the real error in error.cause (check_violation)", async () => {
+    const logger = new PgQueryLogger(pool);
+    const error = await logger
+      .write({ source: "api", runId: null, config: null, question: "q", strategy: "structure", k: 3, filters: { includeTestDocuments: false }, retrieved: [], citedChunkIds: [], answer: null, refused: true, refusalReason: "nonsense" as never, flagged: false, answerModel: null, retrievalMs: null, modelMs: null, totalMs: 1, promptTokens: 0, completionTokens: 0, cacheHitTokens: 0, cacheMissTokens: 0, peak: false, costUsd: 0, errorCode: null, clientKey: null })
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(DbError);
+    expect((error as DbError).pgCode).toBe("23514");
+  });
+
+  it("when the table is missing, the answer is still returned and only the Postgres code is reported", async () => {
+    const messages: string[] = [];
+    const client = await pool.connect();
+    try {
+      await client.query("ALTER TABLE query_logs RENAME TO query_logs_hidden");
+      const result = await runChat(
+        { chat: chatDeps(0.5), logger: new PgQueryLogger(pool), prices: null, logError: (m) => messages.push(m) },
+        chatBodySchema.parse({ question: "A private question" }),
+        { source: "api", runId: null, config: null, clientKey: null },
+      );
+      expect(result.ok).toBe(true);
+      expect(messages).toEqual(["Query log not written (Postgres error code: 42P01)"]);
+    } finally {
+      await client.query("ALTER TABLE query_logs_hidden RENAME TO query_logs");
       client.release();
     }
   });

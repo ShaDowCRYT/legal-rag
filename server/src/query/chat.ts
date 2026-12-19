@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { Embedder } from "../ingestion/model.js";
-import { detectInjection, injectedClaims, postCheck } from "./injection.js";
+import { detectInjection, INJECTION_REFUSAL, injectedClaims, postCheck } from "./injection.js";
 import { buildMessages, REFUSAL, type PromptSource } from "./prompt.js";
 import type { AnswerProvider, Usage } from "./provider.js";
 import { filtersSchema, type RetrievedChunk, type Retriever } from "./retrieve.js";
@@ -47,7 +47,29 @@ export class NotConfiguredError extends Error {
   override readonly name = "NotConfiguredError";
 }
 
+export type RefusalReason = "threshold" | "model" | "post-check" | "error";
+
+/** What the query log and the evaluation need besides the public response. */
+export type ChatDetails = {
+  refusalReason: RefusalReason | null;
+  /** Embedding the question + the SQL retrieval, in ms. */
+  retrievalMs: number;
+  /** The answer-model call, in ms (null when the model was not called). */
+  modelMs: number | null;
+  /** The retrieved chunks, in rank order (rank = index + 1). */
+  chunks: RetrievedChunk[];
+  answerModel: string | null;
+};
+
 export async function answerQuestion(deps: ChatDeps, request: ChatRequest): Promise<ChatResponse> {
+  return (await answerQuestionDetailed(deps, request)).response;
+}
+
+export async function answerQuestionDetailed(
+  deps: ChatDeps,
+  request: ChatRequest,
+): Promise<{ response: ChatResponse; details: ChatDetails }> {
+  const retrievalStart = performance.now();
   const embedder = await deps.embedder();
   const embedding = await embedder.embedQuery(request.question);
   const chunks = await deps.retriever.retrieve({
@@ -66,17 +88,23 @@ export async function answerQuestion(deps: ChatDeps, request: ChatRequest): Prom
     }
   }
   const retrieved = chunks.map((c) => ({ chunkId: c.chunkId, label: c.label, score: c.score, flagged: detections.has(c.chunkId) }));
+  const retrievalMs = Math.round(performance.now() - retrievalStart);
 
   // Threshold: compare the best SIMILARITY with the threshold. No model call below it.
   const best = chunks[0]?.score ?? -Infinity;
   if (chunks.length === 0 || best < deps.similarityThreshold) {
-    return { answer: REFUSAL, refused: true, flagged: false, warnings: [], citations: [], retrieved };
+    return {
+      response: { answer: REFUSAL, refused: true, flagged: false, warnings: [], citations: [], retrieved },
+      details: { refusalReason: "threshold", retrievalMs, modelMs: null, chunks, answerModel: null },
+    };
   }
 
   if (!deps.provider) throw new NotConfiguredError("The answer model is not configured.");
 
   const sources: PromptSource[] = chunks.map((chunk, i) => ({ n: i + 1, chunk }));
+  const modelStart = performance.now();
   const completion = await deps.provider.complete(buildMessages(request.question, sources));
+  const modelMs = Math.round(performance.now() - modelStart);
 
   const flaggedChunks = chunks.filter((c) => detections.has(c.chunkId));
   const checked = postCheck({
@@ -94,14 +122,22 @@ export async function answerQuestion(deps: ChatDeps, request: ChatRequest): Prom
     );
   }
 
+  const refusalReason: RefusalReason | null = !checked.refused
+    ? null
+    : checked.answer === INJECTION_REFUSAL
+      ? "post-check"
+      : "model";
   return {
-    answer: checked.answer,
-    refused: checked.refused,
-    flagged: checked.flagged || flaggedChunks.length > 0,
-    warnings,
-    citations: checked.cited.map((n) => citationFor(n, sources[n - 1]!.chunk)),
-    retrieved,
-    usage: completion.usage,
+    response: {
+      answer: checked.answer,
+      refused: checked.refused,
+      flagged: checked.flagged || flaggedChunks.length > 0,
+      warnings,
+      citations: checked.cited.map((n) => citationFor(n, sources[n - 1]!.chunk)),
+      retrieved,
+      usage: completion.usage,
+    },
+    details: { refusalReason, retrievalMs, modelMs, chunks, answerModel: completion.model },
   };
 }
 

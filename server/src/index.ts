@@ -5,6 +5,8 @@ import { createPool } from "./db/pool.js";
 import { realIngestionDeps } from "./ingestion/deps.js";
 import { failInterruptedJobs, PgJobStore, startWorker } from "./ingestion/jobs.js";
 import { PgChunkStore } from "./query/chunks.js";
+import { pricesFromEnv } from "./query/cost.js";
+import { PgQueryLogger } from "./query/service.js";
 import { DeepSeekProvider } from "./query/provider.js";
 import { PgRateLimiter } from "./query/rateLimit.js";
 import { PgRetriever } from "./query/retrieve.js";
@@ -43,15 +45,22 @@ const provider =
     ? new DeepSeekProvider({ baseUrl: env.DEEPSEEK_BASE_URL, apiKey: env.DEEPSEEK_API_KEY, model: env.ANSWER_MODEL })
     : null;
 if (!provider) log("Answer model not configured (DEEPSEEK_API_KEY, DEEPSEEK_BASE_URL, ANSWER_MODEL).");
+const prices = pricesFromEnv(env);
+if (!prices) log("Prices not configured (PRICE_* and PRICE_PEAK_HOURS_UTC): query_logs.cost_usd will be empty.");
 
 createApp({
   jobs: new PgJobStore(pool),
-  chat: {
-    embedder: ingestion.getEmbedder,
-    retriever: new PgRetriever(pool),
-    provider,
-    similarityThreshold: env.SIMILARITY_THRESHOLD,
-    warn: log,
+  service: {
+    chat: {
+      embedder: ingestion.getEmbedder,
+      retriever: new PgRetriever(pool),
+      provider,
+      similarityThreshold: env.SIMILARITY_THRESHOLD,
+      warn: log,
+    },
+    logger: new PgQueryLogger(pool),
+    prices,
+    logError: (m) => console.error(m),
   },
   rateLimiter: new PgRateLimiter(pool, env.RATE_LIMIT_MAX, env.RATE_LIMIT_WINDOW_SECONDS),
   chunks: new PgChunkStore(pool),

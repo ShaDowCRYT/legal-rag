@@ -1,15 +1,17 @@
 import { Router, type Request } from "express";
 import { z } from "zod";
-import { answerQuestion, chatBodySchema, NotConfiguredError, type ChatDeps } from "../query/chat.js";
+import { chatBodySchema, NotConfiguredError } from "../query/chat.js";
 import type { ChunkStore } from "../query/chunks.js";
 import { ProviderError } from "../query/provider.js";
 import { clientKeyFromIp, type RateLimiter } from "../query/rateLimit.js";
+import { runChat, type ServiceDeps } from "../query/service.js";
 
-// POST /v1/chat       -> answer a question from the documents (rate limited)
+// POST /v1/chat       -> answer a question from the documents (rate limited; every
+//                        valid request writes one query_logs row, source "api")
 // GET  /v1/chunks/:id -> the original text of one chunk (for citation pop-ups)
 
 export function chatRouter(deps: {
-  chat: ChatDeps;
+  service: ServiceDeps;
   rateLimiter: RateLimiter;
   logError: (message: string) => void;
 }): Router {
@@ -17,9 +19,10 @@ export function chatRouter(deps: {
 
   router.post("/", async (req: Request, res) => {
     // 1. Rate limit FIRST, and fail CLOSED: this endpoint costs money.
+    const clientKey = clientKeyFromIp(req.ip ?? "unknown");
     let decision;
     try {
-      decision = await deps.rateLimiter.check(clientKeyFromIp(req.ip ?? "unknown"));
+      decision = await deps.rateLimiter.check(clientKey);
     } catch (error) {
       deps.logError(`Rate-limit check failed, request refused: ${error instanceof Error ? `${error.name}: ${error.message}` : "unknown"}`);
       res.status(503).json({ error: "The service is temporarily unavailable. Please try again shortly." });
@@ -39,10 +42,14 @@ export function chatRouter(deps: {
       return;
     }
 
-    // 3. Answer.
-    try {
-      res.json(await answerQuestion(deps.chat, body.data));
-    } catch (error) {
+    // 3. Answer (and write the query log).
+    const result = await runChat(deps.service, body.data, { source: "api", runId: null, config: null, clientKey });
+    if (result.ok) {
+      res.json(result.response);
+      return;
+    }
+    {
+      const error = result.error;
       if (error instanceof ProviderError) {
         deps.logError(`Answer model error (${error.kind}): ${error.message}`);
         res.status(error.httpStatus).json({ error: error.kind === "timeout" ? "The answer model took too long. Please try again." : "The answer model is not available right now. Please try again." });

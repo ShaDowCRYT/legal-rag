@@ -1,0 +1,24 @@
+Questions file: 30 questions (answerable 24, unanswerable 6); verified 0, unverified 30
+Run id: proof-run-1   mode: REAL (DeepSeek)
+Configurations: fixed-k3, fixed-k8, structure-k3, structure-k8
+Questions: EA-03, MCA-04, UN-01
+To do: 0 (question x configuration); already done in this run: 12
+
+####################################
+### DRAFT - UNVERIFIED QUESTIONS ###
+####################################
+
+UTC now: 2026-12-18 20:21   peak now: false
+Model calls: at most 0 (fewer if some questions are refused below the similarity threshold)
+Estimated cost: $0.0000 to $0.0000 (low: all prompt tokens cache hits, off-peak; high: no cache hits, peak prices)
+Run proof-run-1: 0 to do, 12 already done (skipped).
+
+New results: 0   new model calls: 0   skipped (already done): 12   failed: 0
+Records in this run: 12   total cost of this run: $0.00264233
+Files: eval\results\proof-run-1\  results.jsonl, summary.json, marking.csv, DRAFT-UNVERIFIED-QUESTIONS.txt
+
+####################################
+### DRAFT - UNVERIFIED QUESTIONS ###
+####################################
+
+PASS  run-eval: proof-run-1 complete

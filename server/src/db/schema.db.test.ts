@@ -12,7 +12,7 @@ describe("schema and migrations (real Postgres)", () => {
   it("running the migrations again applies nothing", async () => {
     const second = await runMigrations(pool);
     expect(second.applied).toEqual([]);
-    expect(second.skipped).toEqual(["001_init.sql", "002_rate_limits.sql"]);
+    expect(second.skipped).toEqual(["001_init.sql", "002_rate_limits.sql", "003_query_logs_v2.sql"]);
   });
 
   it("creates every table, and an HNSW index with vector_cosine_ops on chunks.embedding", async () => {

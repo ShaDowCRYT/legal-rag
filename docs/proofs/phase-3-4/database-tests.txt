@@ -1,0 +1,27 @@
+> npm run test:db   (2026-12-18 20:46 UTC)
+ ✓ src/query/query.db.test.ts > retrieval: one SQL query with every filter > excludes test documents by default and includes them only when asked
+ ✓ src/query/query.db.test.ts > retrieval: one SQL query with every filter > filters by category, document id, date range and strategy
+ ✓ src/query/query.db.test.ts > retrieval: one SQL query with every filter > scores are SIMILARITY (1 - cosine distance), highest first
+ ✓ src/query/query.db.test.ts > filtered HNSW search (pgvector 1.0.0 iterative index scans) > our query (iterative scans on) returns 8 rows for the family filter and k = 8
+ ✓ src/query/query.db.test.ts > filtered HNSW search (pgvector 1.0.0 iterative index scans) > when Postgres uses the HNSW index, iterative scans still return 8 rows
+ ✓ src/query/query.db.test.ts > filtered HNSW search (pgvector 1.0.0 iterative index scans) > with iterative scans OFF, the same HNSW query returns fewer than 8 rows
+ ✓ src/query/query.db.test.ts > Postgres rate limiter > allows `limit` requests in a window, then refuses with a Retry-After in seconds
+ ✓ src/query/query.db.test.ts > Postgres rate limiter > concurrent requests are counted exactly (atomic upsert)
+ ✓ src/query/query.db.test.ts > Postgres rate limiter > when the table is missing, the check throws a DbError with the real Postgres error in error.cause
+ ✓ src/query/query.db.test.ts > query logs in Postgres (Phase 3) > writes one row per question (threshold refusal: no model, 0 tokens, cost 0)
+ ✓ src/query/query.db.test.ts > query logs in Postgres (Phase 3) > an invalid row is refused by Postgres with the real error in error.cause (check_violation)
+ ✓ src/query/query.db.test.ts > query logs in Postgres (Phase 3) > when the table is missing, the answer is still returned and only the Postgres code is reported
+ ✓ src/ingestion/ingestion.db.test.ts > no duplicates and the embedding cache > re-ingesting an unchanged document creates no new rows and embeds nothing
+ ✓ src/ingestion/ingestion.db.test.ts > no duplicates and the embedding cache > changing one character creates a new document row and new embeddings only for the changed chunks
+ ✓ src/ingestion/ingestion.db.test.ts > no duplicates and the embedding cache > re-ingesting fills a chunk whose embedding went missing (SQL cache key matches the code's)
+ ✓ src/ingestion/ingestion.db.test.ts > no duplicates and the embedding cache > same file with a new title: chunks are replaced (rechunked), unchanged texts come from the cache
+ ✓ src/ingestion/ingestion.db.test.ts > no duplicates and the embedding cache > stores documents without the query prefix, with the model name in the cache
+ ✓ src/ingestion/ingestion.db.test.ts > background ingestion jobs > two workers claiming at the same time never get the same job (FOR UPDATE SKIP LOCKED)
+ ✓ src/ingestion/ingestion.db.test.ts > background ingestion jobs > a job runs to 'succeeded' and done reaches total
+ ✓ src/ingestion/ingestion.db.test.ts > background ingestion jobs > a job with TODO values in the manifest fails and stores its error
+ ✓ src/db/schema.db.test.ts > schema and migrations (real Postgres) > running the migrations again applies nothing
+ ✓ src/db/schema.db.test.ts > schema and migrations (real Postgres) > creates every table, and an HNSW index with vector_cosine_ops on chunks.embedding
+ ✓ src/db/schema.db.test.ts > schema and migrations (real Postgres) > a duplicate document hash fails with the real Postgres error kept in error.cause
+ ✓ src/db/schema.db.test.ts > schema and migrations (real Postgres) > chunks reject a token_count above 512 (database-level safety net)
+ Test Files  3 passed (3)
+      Tests  24 passed (24)

@@ -1,14 +1,15 @@
 import express, { type ErrorRequestHandler } from "express";
 import type { JobStore } from "./ingestion/jobs.js";
-import type { ChatDeps } from "./query/chat.js";
 import type { ChunkStore } from "./query/chunks.js";
 import type { RateLimiter } from "./query/rateLimit.js";
+import type { ServiceDeps } from "./query/service.js";
 import { chatRouter, chunksRouter } from "./routes/chat.js";
 import { ingestionRouter } from "./routes/ingestion.js";
 
 export type AppDeps = {
   jobs?: JobStore;
-  chat?: ChatDeps;
+  /** Chat + query logging + cost (Phase 3). */
+  service?: ServiceDeps;
   rateLimiter?: RateLimiter;
   chunks?: ChunkStore;
   /** How many proxies sit in front of the server (Render: 1). Used for the client IP. */
@@ -28,8 +29,8 @@ export function createApp(deps: AppDeps = {}) {
 
   const logError = deps.logError ?? (() => {});
   if (deps.jobs) app.use("/v1/ingestion", ingestionRouter(deps.jobs));
-  if (deps.chat && deps.rateLimiter) {
-    app.use("/v1/chat", chatRouter({ chat: deps.chat, rateLimiter: deps.rateLimiter, logError }));
+  if (deps.service && deps.rateLimiter) {
+    app.use("/v1/chat", chatRouter({ service: deps.service, rateLimiter: deps.rateLimiter, logError }));
   }
   if (deps.chunks) app.use("/v1/chunks", chunksRouter(deps.chunks));
 

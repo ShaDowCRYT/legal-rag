@@ -1,0 +1,50 @@
+Questions file: 30 questions (answerable 24, unanswerable 6); verified 0, unverified 30
+Run id: proof-run-1   mode: REAL (DeepSeek)
+Configurations: fixed-k3, fixed-k8, structure-k3, structure-k8
+Questions: EA-03, MCA-04, UN-01
+To do: 12 (question x configuration); already done in this run: 0
+
+####################################
+### DRAFT - UNVERIFIED QUESTIONS ###
+####################################
+
+UTC now: 2026-12-18 20:21   peak now: false
+Model calls: at most 12 (fewer if some questions are refused below the similarity threshold)
+Estimated cost: $0.0001 to $0.0158 (low: all prompt tokens cache hits, off-peak; high: no cache hits, peak prices)
+Not started. Add --yes to make these paid calls.
+Questions file: 30 questions (answerable 24, unanswerable 6); verified 0, unverified 30
+Run id: proof-run-1   mode: REAL (DeepSeek)
+Configurations: fixed-k3, fixed-k8, structure-k3, structure-k8
+Questions: EA-03, MCA-04, UN-01
+To do: 12 (question x configuration); already done in this run: 0
+
+####################################
+### DRAFT - UNVERIFIED QUESTIONS ###
+####################################
+
+UTC now: 2026-12-18 20:21   peak now: false
+Model calls: at most 12 (fewer if some questions are refused below the similarity threshold)
+Estimated cost: $0.0001 to $0.0158 (low: all prompt tokens cache hits, off-peak; high: no cache hits, peak prices)
+Run proof-run-1: 12 to do, 0 already done (skipped).
+  [1/12] EA-03 [fixed-k3] hit=true refused=false flagged=false cost=0.00027164999999999996
+  [2/12] MCA-04 [fixed-k3] hit=false refused=true(model) flagged=false cost=0.00025515
+  [3/12] UN-01 [fixed-k3] hit=n/a refused=true(model) flagged=false cost=0.0002604
+  [4/12] EA-03 [fixed-k8] hit=true refused=false flagged=false cost=0.0004227239999999999
+  [5/12] MCA-04 [fixed-k8] hit=true refused=true(model) flagged=false cost=0.00040517399999999995
+  [6/12] UN-01 [fixed-k8] hit=n/a refused=true(model) flagged=false cost=0.00036709199999999996
+  [7/12] EA-03 [structure-k3] hit=true refused=false flagged=false cost=0.000066552
+  [8/12] MCA-04 [structure-k3] hit=false refused=true(model) flagged=false cost=0.000043188
+  [9/12] UN-01 [structure-k3] hit=n/a refused=true(model) flagged=false cost=0.000039155999999999996
+  [10/12] EA-03 [structure-k8] hit=true refused=false flagged=false cost=0.00015033600000000002
+  [11/12] MCA-04 [structure-k8] hit=false refused=true(model) flagged=false cost=0.000203622
+  [12/12] UN-01 [structure-k8] hit=n/a refused=true(model) flagged=false cost=0.00015728999999999998
+
+New results: 12   new model calls: 12   skipped (already done): 0   failed: 0
+Records in this run: 12   total cost of this run: $0.00264233
+Files: eval\results\proof-run-1\  results.jsonl, summary.json, marking.csv, DRAFT-UNVERIFIED-QUESTIONS.txt
+
+####################################
+### DRAFT - UNVERIFIED QUESTIONS ###
+####################################
+
+PASS  run-eval: proof-run-1 complete

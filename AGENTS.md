@@ -1,6 +1,6 @@
 # AGENTS.md: read this first in every session
 
-Current phase: 2
+Current phase: 3+4
 
 ## Purpose
 
@@ -75,9 +75,17 @@ i. Commands for the owner must work in Windows PowerShell (no `grep`; use `Selec
 - Proof scripts: `retrieval-proof.mjs` and `detector-report.mjs` (free), `injection-proof.mjs` and `chat-proof.mjs` (call DeepSeek; they stop in peak hours).
 - `eval/questions.json` is the owner's: read it, never edit it, never write questions.
 
-## query_logs columns (for Phase 3; table exists, nothing writes yet)
+## Query logs and cost (Phase 3)
 
-`id` uuid, `created_at`, `question`, `strategy` ('fixed'|'structure'), `top_k`, `retrieved_chunk_ids` bigint[], `retrieval_scores` real[], `answer`, `refused` boolean, `answer_model`, `prompt_tokens`, `completion_tokens`, `cache_hit_tokens`, `cache_miss_tokens`, `price_period` ('peak'|'offpeak'), `cost_usd` numeric(12,6), `latency_ms`, `error`, `client_key` (hashed client id for Postgres rate limiting).
+- Every valid `/v1/chat` request writes one `query_logs` row through `runChat()` (`server/src/query/service.ts`), also used by the evaluation (source `eval`). Columns (migration 003): `source` ('api'|'eval'), `run_id`, `config`, `question`, `strategy`, `k`, `filters`, `retrieved` (jsonb: chunkId, score, rank), `cited_chunk_ids`, `answer`, `refused`, `refusal_reason` ('threshold'|'model'|'post-check'|'error'), `flagged`, `answer_model`, `retrieval_ms`, `model_ms`, `total_ms`, `prompt_tokens`, `completion_tokens`, `prompt_cache_hit_tokens`, `prompt_cache_miss_tokens`, `peak`, `cost_usd`, `error_code`, `client_key`, `created_at`.
+- Never log the API key, headers or the provider's raw body. A failed log write never fails the request (server log gets the Postgres code only).
+- Cost: `server/src/query/cost.ts`, peak/off-peak prices from env. Threshold refusals cost 0.
+
+## Evaluation (Phase 4)
+
+- `eval/questions.json` is the OWNER's: read and validate only (`server/src/eval/questions.ts`). Never edit it, never write questions, never mark answers.
+- `scripts/run-eval.mjs`: 5 configurations (fixed/structure x k 3/8, plus injection-structure-k3), resumable by `--run-id`, `--dry-run` is free, paid runs need `--yes` and stop in peak hours. Outputs in `eval/results/<run_id>/`; unverified questions mark everything "DRAFT - UNVERIFIED QUESTIONS".
+- `scripts/eval-summary.mjs` writes ONLY between `<!-- RESULTS:START -->` and `<!-- RESULTS:END -->` in EVALUATION.md and counts only rows the owner marked. Owner sections of EVALUATION.md (threshold decision, failures, changes, limitations) are never written by the agent.
 
 ## Useful commands (PowerShell, from the repo root)
 
@@ -92,6 +100,10 @@ node scripts/retrieval-proof.mjs     # retrieval proof, no model calls (PASS/FAI
 node scripts/detector-report.mjs     # injection detector false positives (PASS/FAIL)
 node scripts/injection-proof.mjs     # injection defence with DeepSeek, off-peak (PASS/FAIL)
 node scripts/chat-proof.mjs          # live chat through the API, off-peak (PASS/FAIL)
+node scripts/cost-report.mjs         # cost and latency from query_logs (--source, --run-id)
+node scripts/check-questions.mjs     # validate eval/questions.json and count
+node scripts/run-eval.mjs --dry-run  # evaluation with the fake answer model (free)
+node scripts/eval-summary.mjs --run-id <id>  # after marking marking.csv
 cd server; npm run test:db; cd ..    # database tests (local Postgres)
 node scripts/verify.mjs              # full check before saying "done"
 cd server; npm test                  # server unit tests

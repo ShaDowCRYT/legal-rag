@@ -2,7 +2,7 @@
 
 This file explains how the system is built, in simple English. It grows with each phase.
 
-Status: **Phase 2** (query, answers, injection defence, chat UI). Phase 1 built the schema and ingestion.
+Status: **Phases 3 and 4** (query logs, cost, evaluation harness). Phase 1 built ingestion, Phase 2 the chat.
 
 ## The big picture
 
@@ -162,3 +162,21 @@ Table `rate_limits` (migration `002_rate_limits.sql`): one row per client and fi
 | `scripts/chat-proof.mjs` | Yes (up to 3 calls) | Three evaluation questions through the real API; structure checks only |
 
 The two DeepSeek scripts stop during peak hours (`PRICE_PEAK_HOURS_UTC`, weekdays) unless `--allow-peak` is given.
+
+## Phase 3: query logs and cost
+
+- `runChat()` (`server/src/query/service.ts`) runs one question end to end and writes one `query_logs` row. `POST /v1/chat` uses it with source `api`; the evaluation runner uses it with source `eval` and a `run_id`, so the evaluation measures exactly the code the API runs.
+- Logged per request: question, strategy, k, filters, retrieved chunks (id, similarity, rank), cited chunk ids, answer, refused, refusal reason (`threshold`, `model`, `post-check`, `error`), flagged, timings (retrieval = embedding + SQL, model, total), the four DeepSeek token counts, peak or off-peak, cost, error code, the hashed client key. Never the API key, request headers or the provider's raw body.
+- Requests refused before the question is read (rate limit 429/503, invalid body 400) are not logged: there is no valid question to log.
+- If writing the log fails, the user still gets the answer; the server log gets only the Postgres error code.
+- **Cost** (`server/src/query/cost.ts`): (cache-miss input tokens × input price + cache-hit input tokens × cache-hit price + completion tokens × output price) / 1,000,000, with the peak or off-peak prices from env chosen by the request's start time (`PRICE_PEAK_HOURS_UTC`, weekdays only). A threshold refusal makes no model call, so it costs 0. A provider error is logged with cost 0 (DeepSeek returns no usage for a failed call).
+- `scripts/cost-report.mjs` summarises `query_logs` (filter with `--source` and `--run-id`).
+
+## Phase 4: evaluation harness
+
+Code in `server/src/eval/`, scripts in `scripts/`. Method details (matching rule, coverage measure) are in EVALUATION.md.
+
+- `check-questions.mjs` validates `eval/questions.json` with Zod and prints counts.
+- `run-eval.mjs` runs each (question, configuration) through `runChat()`, one at a time. Results are appended to `results.jsonl` immediately, so a stopped run resumes with the same `--run-id` and never repeats a paid call. Timeouts, network errors, 429 and 5xx are retried up to 3 times (2, 4, 8 s). A question that still fails is not recorded, so the next run tries it again. Paid runs print the number of calls and a cost range and need `--yes`; they stop in peak hours (also between questions) unless `--allow-peak`. `--dry-run` uses the fake answer model with zero prices. The evaluation calls `runChat()` directly, so the API's rate limit does not apply to it.
+- Outputs in `eval/results/<run_id>/`: `results.jsonl`, `summary.json`, `marking.csv` (UTF-8 with BOM, CRLF, for Excel; once the owner has marked it, a re-run writes `marking.new.csv` instead and never overwrites the marks), and `DRAFT-UNVERIFIED-QUESTIONS.txt` while any question is unverified.
+- `eval-summary.mjs` joins the owner's marks with `results.jsonl`, counts only marked rows (lists the rest), and writes the table into EVALUATION.md between the RESULTS markers only.

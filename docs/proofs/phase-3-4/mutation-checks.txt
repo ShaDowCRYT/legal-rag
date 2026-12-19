@@ -1,0 +1,38 @@
+Mutation checks (2026-12-18 20:48 UTC): each protection is removed on purpose; its tests must FAIL. The code is restored after each one.
+
+=== Mutation: matching ignores the instrument
+     × a chunk matches when instrument + one of its provisions equals an expected citation
+     × a wrong expected label (or the right number in the wrong instrument) is a miss
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  2 failed | 96 passed (98)
+=== Mutation: resume ignores finished questions
+     × RESUME: a finished question is not run again (0 new model calls)
+     × RESUME after a stop halfway: only the missing questions are run
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  2 failed | 96 passed (98)
+=== Mutation: DRAFT never set
+     × DRAFT: with an unverified question, every output is marked
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  1 failed | 97 passed (98)
+=== Mutation: unmarked rows are counted
+     × refuses to count rows that are not marked, and lists them
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  1 failed | 97 passed (98)
+=== Mutation: CSV cells not quoted
+     × keeps answers with commas, quotes and line breaks in ONE cell
+     × marking.csv from results has the owner's empty columns
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  2 failed | 96 passed (98)
+=== Mutation: a failed log write fails the request
+     × if writing the log fails, the user still gets the answer; the server log has the Postgres code only
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  1 failed | 97 passed (98)
+=== Mutation: peak prices never used
+     × PEAK: 229 cache-miss + 1,024 cache-hit input tokens, 148 output tokens, Wednesday 02:00 UTC
+     × Wednesday 01:00 UTC -> peak true
+     × Wednesday 03:59 UTC -> peak true
+     × Wednesday 06:00 UTC -> peak true
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  4 failed | 94 passed (98)
+=== Restored
+      Tests  208 passed (208)
