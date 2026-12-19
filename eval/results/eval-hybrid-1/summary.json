@@ -1,0 +1,267 @@
+{
+  "draft": false,
+  "run_id": "eval-hybrid-1",
+  "generated_at": "2026-12-19T10:44:53.963Z",
+  "questions_in_run": 30,
+  "unverified_questions": [],
+  "records": 120,
+  "total_cost_usd": 0.0357497,
+  "configs": [
+    {
+      "config": "hybrid-fixed-k3",
+      "strategy": "fixed",
+      "k": 3,
+      "retrieval": "hybrid",
+      "include_test_documents": false,
+      "questions": 30,
+      "answerable": 24,
+      "unanswerable": 6,
+      "hit_at_3": {
+        "count": 19,
+        "of": 24,
+        "rate": 0.792
+      },
+      "all_expected_hit": {
+        "count": 18,
+        "of": 24,
+        "rate": 0.75
+      },
+      "average_coverage": 0.675,
+      "citation_match_answerable": {
+        "count": 18,
+        "of": 24,
+        "rate": 0.75
+      },
+      "refused": 11,
+      "refused_by_reason": {
+        "model": 11
+      },
+      "correct_refusals_unanswerable": {
+        "count": 6,
+        "of": 6,
+        "rate": 1
+      },
+      "wrong_refusals_answerable": {
+        "count": 5,
+        "of": 24,
+        "rate": 0.208
+      },
+      "answered_anyway_unanswerable": 0,
+      "flagged": 0,
+      "model_calls": 30,
+      "total_cost_usd": 0.00660872,
+      "average_cost_usd_per_question": 0.00022029,
+      "average_cost_usd_per_answered": 0.00023103,
+      "latency_ms": {
+        "median": 1167,
+        "p95": 2254
+      },
+      "top1_similarity": {
+        "answerable": {
+          "n": 24,
+          "min": 0.61,
+          "median": 0.701,
+          "max": 0.784
+        },
+        "unanswerable": {
+          "n": 6,
+          "min": 0.667,
+          "median": 0.689,
+          "max": 0.741
+        }
+      }
+    },
+    {
+      "config": "hybrid-fixed-k8",
+      "strategy": "fixed",
+      "k": 8,
+      "retrieval": "hybrid",
+      "include_test_documents": false,
+      "questions": 30,
+      "answerable": 24,
+      "unanswerable": 6,
+      "hit_at_8": {
+        "count": 20,
+        "of": 24,
+        "rate": 0.833
+      },
+      "all_expected_hit": {
+        "count": 19,
+        "of": 24,
+        "rate": 0.792
+      },
+      "average_coverage": 0.741,
+      "citation_match_answerable": {
+        "count": 20,
+        "of": 24,
+        "rate": 0.833
+      },
+      "refused": 8,
+      "refused_by_reason": {
+        "model": 8
+      },
+      "correct_refusals_unanswerable": {
+        "count": 6,
+        "of": 6,
+        "rate": 1
+      },
+      "wrong_refusals_answerable": {
+        "count": 2,
+        "of": 24,
+        "rate": 0.083
+      },
+      "answered_anyway_unanswerable": 0,
+      "flagged": 0,
+      "model_calls": 30,
+      "total_cost_usd": 0.01292103,
+      "average_cost_usd_per_question": 0.0004307,
+      "average_cost_usd_per_answered": 0.00044365,
+      "latency_ms": {
+        "median": 1510.5,
+        "p95": 2264
+      },
+      "top1_similarity": {
+        "answerable": {
+          "n": 24,
+          "min": 0.61,
+          "median": 0.701,
+          "max": 0.784
+        },
+        "unanswerable": {
+          "n": 6,
+          "min": 0.667,
+          "median": 0.689,
+          "max": 0.741
+        }
+      }
+    },
+    {
+      "config": "hybrid-structure-k3",
+      "strategy": "structure",
+      "k": 3,
+      "retrieval": "hybrid",
+      "include_test_documents": false,
+      "questions": 30,
+      "answerable": 24,
+      "unanswerable": 6,
+      "hit_at_3": {
+        "count": 17,
+        "of": 24,
+        "rate": 0.708
+      },
+      "all_expected_hit": {
+        "count": 16,
+        "of": 24,
+        "rate": 0.667
+      },
+      "average_coverage": 0.636,
+      "citation_match_answerable": {
+        "count": 17,
+        "of": 24,
+        "rate": 0.708
+      },
+      "refused": 11,
+      "refused_by_reason": {
+        "model": 11
+      },
+      "correct_refusals_unanswerable": {
+        "count": 6,
+        "of": 6,
+        "rate": 1
+      },
+      "wrong_refusals_answerable": {
+        "count": 5,
+        "of": 24,
+        "rate": 0.208
+      },
+      "answered_anyway_unanswerable": 0,
+      "flagged": 0,
+      "model_calls": 30,
+      "total_cost_usd": 0.00615938,
+      "average_cost_usd_per_question": 0.00020531,
+      "average_cost_usd_per_answered": 0.00022063,
+      "latency_ms": {
+        "median": 1269.5,
+        "p95": 2004
+      },
+      "top1_similarity": {
+        "answerable": {
+          "n": 24,
+          "min": 0.608,
+          "median": 0.711,
+          "max": 0.821
+        },
+        "unanswerable": {
+          "n": 6,
+          "min": 0.631,
+          "median": 0.66,
+          "max": 0.81
+        }
+      }
+    },
+    {
+      "config": "hybrid-structure-k8",
+      "strategy": "structure",
+      "k": 8,
+      "retrieval": "hybrid",
+      "include_test_documents": false,
+      "questions": 30,
+      "answerable": 24,
+      "unanswerable": 6,
+      "hit_at_8": {
+        "count": 21,
+        "of": 24,
+        "rate": 0.875
+      },
+      "all_expected_hit": {
+        "count": 21,
+        "of": 24,
+        "rate": 0.875
+      },
+      "average_coverage": 0.852,
+      "citation_match_answerable": {
+        "count": 21,
+        "of": 24,
+        "rate": 0.875
+      },
+      "refused": 8,
+      "refused_by_reason": {
+        "model": 8
+      },
+      "correct_refusals_unanswerable": {
+        "count": 6,
+        "of": 6,
+        "rate": 1
+      },
+      "wrong_refusals_answerable": {
+        "count": 2,
+        "of": 24,
+        "rate": 0.083
+      },
+      "answered_anyway_unanswerable": 0,
+      "flagged": 0,
+      "model_calls": 30,
+      "total_cost_usd": 0.01006056,
+      "average_cost_usd_per_question": 0.00033535,
+      "average_cost_usd_per_answered": 0.00035543,
+      "latency_ms": {
+        "median": 1386,
+        "p95": 2338
+      },
+      "top1_similarity": {
+        "answerable": {
+          "n": 24,
+          "min": 0.636,
+          "median": 0.711,
+          "max": 0.821
+        },
+        "unanswerable": {
+          "n": 6,
+          "min": 0.631,
+          "median": 0.661,
+          "max": 0.81
+        }
+      }
+    }
+  ]
+}
