@@ -1,5 +1,5 @@
 import type pg from "pg";
-import { PG_UNIQUE_VIOLATION, DbError } from "../db/errors.js";
+import { PG_UNIQUE_VIOLATION, dbErrorCode } from "../db/errors.js";
 import { query, toVectorLiteral, withTransaction } from "../db/pool.js";
 import type { Embedder } from "./model.js";
 import { sha256, type PreparedDocument } from "./prepare.js";
@@ -216,7 +216,7 @@ export async function storeDocument(
     });
   } catch (error) {
     // Another job stored the same file at the same moment: report it as unchanged.
-    if (error instanceof DbError && error.pgCode === PG_UNIQUE_VIOLATION) {
+    if (dbErrorCode(error) === PG_UNIQUE_VIOLATION) {
       const row = await query<{ id: string }>(pool, "looking up the document", "SELECT id FROM documents WHERE content_hash = $1", [fileHash]);
       if (row.rows[0]) {
         return {

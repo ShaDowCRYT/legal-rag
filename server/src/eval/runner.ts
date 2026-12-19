@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { chatBodySchema } from "../query/chat.js";
 import { injectedClaims, repeatsClaim } from "../query/injection.js";
-import { ProviderError } from "../query/provider.js";
+import { asProviderError } from "../query/provider.js";
 import { runChat, type ServiceDeps } from "../query/service.js";
 import { coverage } from "./coverage.js";
 import { parseCsvObjects, toCsv } from "./csv.js";
@@ -92,10 +92,11 @@ export function isDraft(questions: EvalQuestion[]): boolean {
 
 /** Retry only what can succeed later: timeouts, network errors, 429 and 5xx from the provider. */
 export function isRetryable(error: unknown): boolean {
-  if (!(error instanceof ProviderError)) return false;
-  if (error.kind === "timeout") return true;
-  if (error.kind !== "upstream") return false;
-  return error.upstreamStatus === undefined || error.upstreamStatus === 429 || error.upstreamStatus >= 500;
+  const e = asProviderError(error);
+  if (!e) return false;
+  if (e.kind === "timeout") return true;
+  if (e.kind !== "upstream") return false;
+  return e.upstreamStatus === undefined || e.upstreamStatus === 429 || e.upstreamStatus >= 500;
 }
 
 export type RunnerDeps = {

@@ -139,6 +139,23 @@ export class DeepSeekProvider implements AnswerProvider {
   }
 }
 
+/**
+ * Recognises a ProviderError by its name and fields, not only by `instanceof`.
+ * The proof and evaluation scripts load server modules through tsx, which can
+ * give two separate copies of this file; an error from one copy is then not
+ * `instanceof` the other copy's class. (Found in the full evaluation run
+ * eval-final-1: timeouts were not retried.)
+ */
+export function asProviderError(error: unknown): { kind: ProviderError["kind"]; upstreamStatus?: number; httpStatus: number; message: string } | null {
+  if (error instanceof ProviderError) return error;
+  if (error instanceof Error && error.name === "ProviderError" && typeof (error as { kind?: unknown }).kind === "string") {
+    const e = error as Error & { kind: ProviderError["kind"]; upstreamStatus?: number };
+    const httpStatus = e.kind === "timeout" ? 504 : e.kind === "not_configured" ? 503 : 502;
+    return { kind: e.kind, upstreamStatus: e.upstreamStatus, httpStatus, message: e.message };
+  }
+  return null;
+}
+
 /** Fake provider for unit tests: returns a fixed answer and records every call. */
 export class FakeAnswerProvider implements AnswerProvider {
   readonly model = "fake-provider";

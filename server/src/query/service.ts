@@ -1,9 +1,9 @@
 import type pg from "pg";
-import { DbError } from "../db/errors.js";
+import { dbErrorCode } from "../db/errors.js";
 import { query } from "../db/pool.js";
 import { answerQuestionDetailed, NotConfiguredError, type ChatDeps, type ChatRequest, type ChatResponse, type RefusalReason } from "./chat.js";
 import { costAt, isPeak, type Prices } from "./cost.js";
-import { ProviderError } from "./provider.js";
+import { asProviderError } from "./provider.js";
 
 // One question, end to end, with its query_logs row. Used by POST /v1/chat
 // (source "api") AND by the evaluation runner (source "eval"), so the
@@ -86,9 +86,11 @@ export type ServiceResult =
   | { ok: false; error: unknown; log: QueryLogRow };
 
 export function errorCode(error: unknown): string {
-  if (error instanceof ProviderError) return `provider_${error.kind}${error.upstreamStatus ? `_${error.upstreamStatus}` : ""}`;
-  if (error instanceof NotConfiguredError) return "not_configured";
-  if (error instanceof DbError) return `db_${error.pgCode ?? "unknown"}`;
+  const provider = asProviderError(error);
+  if (provider) return `provider_${provider.kind}${provider.upstreamStatus ? `_${provider.upstreamStatus}` : ""}`;
+  if (error instanceof NotConfiguredError || (error instanceof Error && error.name === "NotConfiguredError")) return "not_configured";
+  const db = dbErrorCode(error);
+  if (db !== undefined) return `db_${db ?? "unknown"}`;
   return "internal";
 }
 
@@ -171,7 +173,8 @@ export async function runChat(deps: ServiceDeps, request: ChatRequest, ctx: LogC
     await deps.logger.write(result.log);
   } catch (error) {
     // The answer still goes back to the user. Only the Postgres error code is reported.
-    const code = error instanceof DbError ? (error.pgCode ?? "unknown") : "not a database error";
+    const db = dbErrorCode(error);
+    const code = db === undefined ? "not a database error" : (db ?? "unknown");
     deps.logError?.(`Query log not written (Postgres error code: ${code})`);
   }
   return result;

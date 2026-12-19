@@ -2,7 +2,7 @@ import { Router, type Request } from "express";
 import { z } from "zod";
 import { chatBodySchema, NotConfiguredError } from "../query/chat.js";
 import type { ChunkStore } from "../query/chunks.js";
-import { ProviderError } from "../query/provider.js";
+import { asProviderError } from "../query/provider.js";
 import { clientKeyFromIp, type RateLimiter } from "../query/rateLimit.js";
 import { runChat, type ServiceDeps } from "../query/service.js";
 
@@ -50,9 +50,10 @@ export function chatRouter(deps: {
     }
     {
       const error = result.error;
-      if (error instanceof ProviderError) {
-        deps.logError(`Answer model error (${error.kind}): ${error.message}`);
-        res.status(error.httpStatus).json({ error: error.kind === "timeout" ? "The answer model took too long. Please try again." : "The answer model is not available right now. Please try again." });
+      const providerError = asProviderError(error);
+      if (providerError) {
+        deps.logError(`Answer model error (${providerError.kind}): ${providerError.message}`);
+        res.status(providerError.httpStatus).json({ error: providerError.kind === "timeout" ? "The answer model took too long. Please try again." : "The answer model is not available right now. Please try again." });
         return;
       }
       if (error instanceof NotConfiguredError) {

@@ -24,6 +24,16 @@ export class DbError extends Error {
   }
 }
 
+/** The Postgres code of a DbError, recognised by name too (see asProviderError for why), or null. */
+export function dbErrorCode(error: unknown): string | null | undefined {
+  if (error instanceof DbError) return error.pgCode ?? null;
+  if (error instanceof Error && error.name === "DbError") {
+    const code = (error.cause as { code?: unknown } | undefined)?.code;
+    return typeof code === "string" ? code : null;
+  }
+  return undefined; // not a database error
+}
+
 export const PG_UNIQUE_VIOLATION = "23505";
 export const PG_UNDEFINED_TABLE = "42P01";
 
