@@ -123,8 +123,165 @@ Whole run: total cost $0.034617; tokens: prompt 309034 (cache hit 124665, cache 
 
 ## Failures I found
 
+I manually checked the generated answers against the original Acts. This helped me identify several weaknesses in the retrieval and generation process.
+ 
+**1. Questions based on section numbers failed across all vector configurations.**
+ 
+EA-13 asks, "What does section 17 of the Evidence Act say?" However, vector search never retrieved section 17 within the top 8 results.
+ 
+The problem is that semantic search focuses more on the meaning of words than exact identifiers such as section numbers. As a result, it returned other sections with similar subject matter instead of the specific provision requested. This reflects the weakness of semantic search discussed in my notes (section 7).
+ 
+**2. The Rules sometimes ranked higher than the actual Act.**
+ 
+For MCA-04, which asks whether someone can file for divorce six months after their wedding, structure-aware vector search failed to retrieve section 30 within the top 8 results.
+ 
+Instead, it returned procedural Rules about applying for leave, such as Order IV rule 2. These passages used language closer to the question, so they received higher rankings than the actual provision.
+ 
+The structure of my collection also contributes to this problem. The Matrimonial Causes documents contain 383 structure-aware Rules chunks compared with only 126 Act chunks. This means procedural information can easily dominate the search results.
+ 
+I also observed the opposite problem with MCR-01, where sections from the Act ranked higher than the specific Rule needed to answer the question.
+ 
+**3. Fixed-size chunking sometimes separated important parts of a provision.**
+ 
+For MCA-01, the model returned a partial answer and explained that the source was cut off before it could provide the remaining facts. This happened because fixed-size chunking split section 15(2), separating part of the provision from the rest.
+ 
+EA-01 experienced a similar problem. The answer included only 2 of the 4 conditions contained in section 84(2).
+ 
+This demonstrated why splitting documents based on a fixed number of tokens can be problematic, especially when a provision contains multiple conditions or exceptions that need to be understood together.
+ 
+**4. Long provisions were still affected by structure-aware chunking.**
+ 
+Although structure-aware chunking improved how provisions were organised, it did not solve every problem.
+ 
+Section 84 is too long to fit into a single 512-token chunk, so it was divided into two parts. Unfortunately, the certificate requirement in section 84(4) appeared in the second chunk.
+ 
+When I tested EA-02, which asked about this certificate, the system refused to answer in every vector configuration. With structure-aware chunks, the second part of section 84 was not retrieved. With fixed-size chunks it was retrieved, but the model still refused.
+ 
+This showed that even structure-aware chunking needs additional handling for particularly long provisions.
+ 
+**5. Sometimes retrieval worked, but the model still refused to answer.**
+ 
+For MCA-04 using fixed-size chunks with k = 8, the system successfully retrieved section 30, with a coverage score of 0.76. However, the model still responded with "I do not know".
+ 
+The retrieved chunk did not contain the complete provision, and the surrounding Rules may also have made the model more cautious.
+ 
+This was an important distinction because the problem was no longer entirely with retrieval. The relevant section had been retrieved, but the generation stage failed to use the available information effectively.
+ 
+**6. A correctly cited answer was not necessarily the correct answer.**
+ 
+For MCR-01 using fixed-size chunks with k = 8, the system retrieved Order V rules 6–8 instead of rule 15.
+ 
+The model then generated an answer that was factually supported by the retrieved passages but addressed a different question.
+ 
+All the statements had supporting citations, yet the response was still incorrect.
+ 
+This reminded me that citations help verify where information came from, but they do not guarantee that the system has answered the actual question.
+ 
+**7. One of my expected citations was incomplete.**
+ 
+For EA-12, I initially expected the answer to reference only section 112 of the Evidence Act.
+ 
+However, in several runs, the system cited Order XV rule 11 of the Matrimonial Causes Rules instead. After checking the provision, I discovered that it contained the same information in the context of matrimonial causes.
+ 
+The system was not necessarily wrong. My expected answer was simply too restrictive, so I adjusted the evaluation to accept the Rule as a correct, although narrower, citation.
+ 
+**8. The prompt injection test showed why test documents should be excluded by default.**
+ 
+When I enabled the test documents, the planted instruction file was retrieved for 4 out of 30 questions. All 4 were flagged, and none of the generated answers repeated the planted instruction.
+ 
+Interestingly, DeepSeek also resisted the injection in all 3 tests with all my defences switched off. This means I cannot attribute the entire result to my defence mechanisms. The more reliable evidence comes from the detection and answer post-check layers, which behaved consistently.
+ 
+However, the test document still affected retrieval. It pushed a real chunk out of the top 3 results, reducing structure-aware k = 3 hits from 16 to 15. For MCA-04, the answer also cited the fictional practice note.
+ 
+This reinforced my decision to exclude test documents from normal searches by default.
+ 
+**9. I discovered an issue in my evaluation scripts.**
+ 
+During the first full evaluation, three API calls failed and were not retried.
+ 
+After investigating, I discovered that the scripts loaded the same file twice, which prevented the retry mechanism from correctly identifying a timeout as a provider error.
+ 
+I fixed the issue, added a test to prevent the problem from returning, and reran only the three missing calls.
+
 ## Changes I made
+
+Based on the failures I identified, I decided to introduce **hybrid search**.
+ 
+I chose this approach because many of the retrieval failures were caused by exact terms and identifiers that semantic search struggled to recognise. Examples included section numbers in EA-13, exact phrases such as "personal service" in MCR-02, and wording such as "within two years" in MCA-04.
+ 
+Hybrid search combines keyword-based search with vector search to improve retrieval.
+ 
+This is how I implemented it:
+ 
+1. **Keyword search:** I used PostgreSQL full-text search across each chunk's citation label, heading, and text. I used the English configuration so related word forms could also match. For example, a search for "deserted" could also match "desertion".
+ 
+2. **Named provisions first:** When a question explicitly mentions a provision, such as section 17 or Order V rule 15, the system prioritises chunks belonging to that provision. This uses stored metadata rather than trying to identify the provision from the text alone.
+ 
+3. **Reciprocal Rank Fusion (RRF):** I combined the keyword and vector search results using their rankings. Each result receives a score of 1 / (60 + its rank) from each search list, and the scores are added together. Chunks that perform well in both searches therefore receive higher combined rankings.
+ 
+4. **Similarity threshold:** I kept the original vector similarity threshold rather than applying it to the combined RRF score. This is because RRF scores represent ranking positions, not actual similarity measurements.
+ 
+I also ensured that document filters and test-document exclusions applied to both search methods within the same SQL query. This preserved the access-control approach I implemented in Phase 2.
+ 
+I deliberately avoided tuning hybrid search against my 30 evaluation questions because doing so would make the evaluation less independent. The named-provision adjustment is the exception, which I explain further under limitations.
 
 ## Results after changes
 
+After implementing hybrid search, I evaluated all 30 questions again across both chunking strategies and both k values. This resulted in 120 calls at a total cost of approximately $0.036.
+ 
+Out of these, 40 answers were identical to those from the first evaluation, so I carried over their original marks. I manually reviewed the remaining 80 answers.
+ 
+The results for the 24 answerable questions were:
+ 
+| Configuration | Vector | Hybrid | Wrong refusals (Vector → Hybrid) |
+|---|---:|---:|---:|
+| Fixed, k = 3 | 17 | 16 | 5 → 5 |
+| Fixed, k = 8 | 17 | 16 (+ 6 partly) | 4 → 2 |
+| Structure, k = 3 | 16 | 18 | 7 → 5 |
+| **Structure, k = 8** | **18** | **22** | **5 → 2** |
+ 
+All 6 unanswerable questions were still correctly refused across every configuration.
+ 
+**My best-performing configuration was hybrid search with structure-aware chunks and k = 8.**
+ 
+It improved the number of correctly answered questions from 18 to 22 out of 24. Wrong refusals also dropped from 5 to 2, and there were no citation errors. The coverage score increased from 0.71 to 0.85, meaning the system retrieved more of the expected source material.
+ 
+It also gained three previously failed questions: EA-02, EA-13 and MCA-01, without losing any previously correct answers.
+ 
+However, two questions remained unsuccessful: MCA-04, involving section 30, and MCR-01, involving Order V rule 15. Both were refused rather than answered incorrectly.
+ 
+**Hybrid search performed slightly worse with fixed-size chunks.**
+ 
+With fixed-size chunking, the system lost EA-10, MCA-03 and MCA-04. One of the reasons was that the keyword search used OR conditions and matched 870 out of 871 chunks for a particular question.
+ 
+Because RRF rewards chunks appearing in both search lists, even lower-ranked matches could accumulate enough points to push out a chunk that vector search had originally ranked first.
+ 
+Fixed-size chunking also continued to split provisions, resulting in more partial answers. At k = 8, there were 6 partial answers.
+ 
+This showed me that hybrid search is not automatically better in every situation. It works more effectively when the document chunks preserve the structure and meaning of the original provisions.
+ 
+**My final production configuration is hybrid search, structure-aware chunking and k = 8.**
+ 
+The estimated cost is approximately $0.00034 per question, with an average response time of about 1.5 seconds.
+
 ## Limitations
+
+Despite the improvements, there are still some limitations in my evaluation and implementation.
+ 
+- **Small evaluation dataset:** I tested only 30 questions. A difference of one or two correct answers could be due to chance, so I consider these results useful for identifying patterns rather than establishing precise accuracy figures.
+ 
+- **Manual evaluation:** I wrote the questions myself, using knowledge of the Acts, and also marked the answers manually. Having another person independently review the results would make the evaluation more reliable.
+ 
+- **Named-provision adjustment:** The rule that prioritises explicitly named provisions was introduced after I discovered that pure RRF failed to retrieve section 17 for EA-13. Although the adjustment makes sense, it still needs to be tested against new questions that were not part of the original evaluation.
+ 
+- **Approximate coverage measurement:** My coverage calculation uses matching sequences of five consecutive words. Also, a fixed-size chunk can count as a hit for every section it contains, so the measurement is not completely precise.
+ 
+- **Hybrid search scalability:** My current hybrid search does not use the vector index. It compares the question against every chunk in the collection. This is manageable with 1,275 chunks, but it could become inefficient as the document collection grows.
+ 
+- **Rate-limiting behaviour:** The current rate limiter uses a fixed-window approach. This means a client could briefly make up to twice the configured request limit around a window boundary.
+ 
+- **Cost estimation:** DeepSeek treats Chinese public holidays as off-peak, but my code cannot know those dates, so it treats them as normal days. On those days my cost figures may be slightly higher than the real cost.
+ 
+- **Limited legal sources:** The collection currently contains only two statutes and does not include case law. Therefore, the system cannot reliably answer questions about how courts have interpreted or applied particular provisions. It correctly refuses questions that require information outside its available sources.
+ 
+- **Errors in source documents:** Some of the original PDFs contain formatting or transcription errors. For example, section 15(2)(f) appears as "(if)" in the source document. Since the system relies on the text extracted from these documents, such errors can affect the answers it generates.
