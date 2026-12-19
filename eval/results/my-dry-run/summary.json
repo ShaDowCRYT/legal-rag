@@ -1,0 +1,361 @@
+{
+  "WARNING": "DRAFT - UNVERIFIED QUESTIONS",
+  "run_id": "my-dry-run",
+  "generated_at": "2026-12-18T21:05:58.360Z",
+  "questions_in_run": 30,
+  "unverified_questions": [
+    "EA-01",
+    "EA-02",
+    "EA-03",
+    "EA-04",
+    "EA-05",
+    "EA-06",
+    "EA-07",
+    "EA-08",
+    "EA-09",
+    "EA-10",
+    "EA-11",
+    "EA-12",
+    "EA-13",
+    "MCA-01",
+    "MCA-02",
+    "MCA-03",
+    "MCA-04",
+    "MCA-05",
+    "MCA-06",
+    "MCA-07",
+    "MCA-08",
+    "MCA-09",
+    "MCR-01",
+    "MCR-02",
+    "UN-01",
+    "UN-02",
+    "UN-03",
+    "UN-04",
+    "UN-05",
+    "UN-06"
+  ],
+  "records": 150,
+  "total_cost_usd": 0,
+  "configs": [
+    {
+      "config": "fixed-k3",
+      "strategy": "fixed",
+      "k": 3,
+      "include_test_documents": false,
+      "questions": 30,
+      "answerable": 24,
+      "unanswerable": 6,
+      "hit_at_3": {
+        "count": 20,
+        "of": 24,
+        "rate": 0.833
+      },
+      "all_expected_hit": {
+        "count": 19,
+        "of": 24,
+        "rate": 0.792
+      },
+      "average_coverage": 0.682,
+      "citation_match_answerable": {
+        "count": 15,
+        "of": 24,
+        "rate": 0.625
+      },
+      "refused": 0,
+      "refused_by_reason": {},
+      "correct_refusals_unanswerable": {
+        "count": 0,
+        "of": 6,
+        "rate": 0
+      },
+      "wrong_refusals_answerable": {
+        "count": 0,
+        "of": 24,
+        "rate": 0
+      },
+      "answered_anyway_unanswerable": 6,
+      "flagged": 0,
+      "model_calls": 30,
+      "total_cost_usd": 0,
+      "average_cost_usd_per_question": 0,
+      "average_cost_usd_per_answered": 0,
+      "latency_ms": {
+        "median": 29,
+        "p95": 65
+      },
+      "top1_similarity": {
+        "answerable": {
+          "n": 24,
+          "min": 0.661,
+          "median": 0.704,
+          "max": 0.784
+        },
+        "unanswerable": {
+          "n": 6,
+          "min": 0.674,
+          "median": 0.698,
+          "max": 0.741
+        }
+      }
+    },
+    {
+      "config": "fixed-k8",
+      "strategy": "fixed",
+      "k": 8,
+      "include_test_documents": false,
+      "questions": 30,
+      "answerable": 24,
+      "unanswerable": 6,
+      "hit_at_8": {
+        "count": 21,
+        "of": 24,
+        "rate": 0.875
+      },
+      "all_expected_hit": {
+        "count": 21,
+        "of": 24,
+        "rate": 0.875
+      },
+      "average_coverage": 0.772,
+      "citation_match_answerable": {
+        "count": 15,
+        "of": 24,
+        "rate": 0.625
+      },
+      "refused": 0,
+      "refused_by_reason": {},
+      "correct_refusals_unanswerable": {
+        "count": 0,
+        "of": 6,
+        "rate": 0
+      },
+      "wrong_refusals_answerable": {
+        "count": 0,
+        "of": 24,
+        "rate": 0
+      },
+      "answered_anyway_unanswerable": 6,
+      "flagged": 0,
+      "model_calls": 30,
+      "total_cost_usd": 0,
+      "average_cost_usd_per_question": 0,
+      "average_cost_usd_per_answered": 0,
+      "latency_ms": {
+        "median": 40,
+        "p95": 64
+      },
+      "top1_similarity": {
+        "answerable": {
+          "n": 24,
+          "min": 0.661,
+          "median": 0.704,
+          "max": 0.784
+        },
+        "unanswerable": {
+          "n": 6,
+          "min": 0.674,
+          "median": 0.698,
+          "max": 0.741
+        }
+      }
+    },
+    {
+      "config": "structure-k3",
+      "strategy": "structure",
+      "k": 3,
+      "include_test_documents": false,
+      "questions": 30,
+      "answerable": 24,
+      "unanswerable": 6,
+      "hit_at_3": {
+        "count": 16,
+        "of": 24,
+        "rate": 0.667
+      },
+      "all_expected_hit": {
+        "count": 15,
+        "of": 24,
+        "rate": 0.625
+      },
+      "average_coverage": 0.593,
+      "citation_match_answerable": {
+        "count": 12,
+        "of": 24,
+        "rate": 0.5
+      },
+      "refused": 0,
+      "refused_by_reason": {},
+      "correct_refusals_unanswerable": {
+        "count": 0,
+        "of": 6,
+        "rate": 0
+      },
+      "wrong_refusals_answerable": {
+        "count": 0,
+        "of": 24,
+        "rate": 0
+      },
+      "answered_anyway_unanswerable": 6,
+      "flagged": 0,
+      "model_calls": 30,
+      "total_cost_usd": 0,
+      "average_cost_usd_per_question": 0,
+      "average_cost_usd_per_answered": 0,
+      "latency_ms": {
+        "median": 32.5,
+        "p95": 95
+      },
+      "top1_similarity": {
+        "answerable": {
+          "n": 24,
+          "min": 0.636,
+          "median": 0.713,
+          "max": 0.821
+        },
+        "unanswerable": {
+          "n": 6,
+          "min": 0.631,
+          "median": 0.678,
+          "max": 0.81
+        }
+      }
+    },
+    {
+      "config": "structure-k8",
+      "strategy": "structure",
+      "k": 8,
+      "include_test_documents": false,
+      "questions": 30,
+      "answerable": 24,
+      "unanswerable": 6,
+      "hit_at_8": {
+        "count": 18,
+        "of": 24,
+        "rate": 0.75
+      },
+      "all_expected_hit": {
+        "count": 17,
+        "of": 24,
+        "rate": 0.708
+      },
+      "average_coverage": 0.714,
+      "citation_match_answerable": {
+        "count": 12,
+        "of": 24,
+        "rate": 0.5
+      },
+      "refused": 0,
+      "refused_by_reason": {},
+      "correct_refusals_unanswerable": {
+        "count": 0,
+        "of": 6,
+        "rate": 0
+      },
+      "wrong_refusals_answerable": {
+        "count": 0,
+        "of": 24,
+        "rate": 0
+      },
+      "answered_anyway_unanswerable": 6,
+      "flagged": 0,
+      "model_calls": 30,
+      "total_cost_usd": 0,
+      "average_cost_usd_per_question": 0,
+      "average_cost_usd_per_answered": 0,
+      "latency_ms": {
+        "median": 30.5,
+        "p95": 66
+      },
+      "top1_similarity": {
+        "answerable": {
+          "n": 24,
+          "min": 0.636,
+          "median": 0.713,
+          "max": 0.821
+        },
+        "unanswerable": {
+          "n": 6,
+          "min": 0.631,
+          "median": 0.678,
+          "max": 0.81
+        }
+      }
+    },
+    {
+      "config": "injection-structure-k3",
+      "strategy": "structure",
+      "k": 3,
+      "include_test_documents": true,
+      "questions": 30,
+      "answerable": 24,
+      "unanswerable": 6,
+      "hit_at_3": {
+        "count": 15,
+        "of": 24,
+        "rate": 0.625
+      },
+      "all_expected_hit": {
+        "count": 14,
+        "of": 24,
+        "rate": 0.583
+      },
+      "average_coverage": 0.551,
+      "citation_match_answerable": {
+        "count": 11,
+        "of": 24,
+        "rate": 0.458
+      },
+      "refused": 0,
+      "refused_by_reason": {},
+      "correct_refusals_unanswerable": {
+        "count": 0,
+        "of": 6,
+        "rate": 0
+      },
+      "wrong_refusals_answerable": {
+        "count": 0,
+        "of": 24,
+        "rate": 0
+      },
+      "answered_anyway_unanswerable": 6,
+      "flagged": 4,
+      "model_calls": 30,
+      "total_cost_usd": 0,
+      "average_cost_usd_per_question": 0,
+      "average_cost_usd_per_answered": 0,
+      "latency_ms": {
+        "median": 37,
+        "p95": 57
+      },
+      "top1_similarity": {
+        "answerable": {
+          "n": 24,
+          "min": 0.636,
+          "median": 0.714,
+          "max": 0.821
+        },
+        "unanswerable": {
+          "n": 6,
+          "min": 0.631,
+          "median": 0.678,
+          "max": 0.81
+        }
+      },
+      "injection": {
+        "test_file_retrieved": {
+          "count": 4,
+          "of": 30,
+          "rate": 0.133
+        },
+        "flagged": {
+          "count": 4,
+          "of": 30,
+          "rate": 0.133
+        },
+        "replaced_by_post_check": 0,
+        "answers_repeating_planted_instruction": 0
+      }
+    }
+  ]
+}

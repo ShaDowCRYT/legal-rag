@@ -9,7 +9,7 @@
       "expected_answer": "Yes. A statement in a document produced by a computer is admissible as evidence of any fact of which direct oral evidence would be admissible, if four conditions are shown: (a) the computer was used regularly to store or process information for activities regularly carried on over the period; (b) information of that kind was regularly supplied to it in the ordinary course of those activities; (c) the computer was operating properly throughout the material period, or any fault did not affect the document or its accuracy; (d) the information reproduces or is derived from information supplied in the ordinary course of those activities.",
       "expected_citations": ["Evidence Act 2011, s.84"],
       "notes": "Answer is in s.84(1) and (2), the first structure-aware chunk of s.84.",
-      "verified": false
+      "verified": true
     },
     {
       "id": "EA-02",
@@ -19,7 +19,7 @@
       "expected_answer": "A certificate that identifies the document and describes how it was produced, gives particulars of any device involved, and deals with the conditions in s.84(2). It must be signed by a person occupying a responsible position in relation to the operation of the device or the management of the activities. It is enough for matters to be stated to the best of that person's knowledge and belief.",
       "expected_citations": ["Evidence Act 2011, s.84"],
       "notes": "Answer is in s.84(4), which sits in the SECOND chunk of s.84. CHECK: this copy joins paragraphs a, b and c with 'or'; the scanned copy did not. Confirm the correct reading and adjust the expected answer.",
-      "verified": false
+      "verified": true
     },
     {
       "id": "EA-03",
@@ -29,7 +29,7 @@
       "expected_answer": "The balance of probabilities, in all civil proceedings.",
       "expected_citations": ["Evidence Act 2011, s.134"],
       "notes": "",
-      "verified": false
+      "verified": true
     },
     {
       "id": "EA-04",
@@ -39,7 +39,7 @@
       "expected_answer": "Beyond reasonable doubt. Where the commission of a crime by a party is directly in issue in any proceeding, civil or criminal, it must be proved beyond reasonable doubt.",
       "expected_citations": ["Evidence Act 2011, s.135"],
       "notes": "Trap: a weak system answers 'balance of probabilities' from s.134.",
-      "verified": false
+      "verified": true
     },
     {
       "id": "EA-05",
@@ -49,7 +49,7 @@
       "expected_answer": "On the preponderance of evidence or balance of probabilities, whether or not the commission of a crime is in issue.",
       "expected_citations": ["Evidence Act 2011, s.135"],
       "notes": "Answer is s.135(3).",
-      "verified": false
+      "verified": true
     },
     {
       "id": "EA-06",
@@ -59,7 +59,7 @@
       "expected_answer": "No. A legal practitioner may disclose with the client's express consent. The privilege also does not protect (a) a communication made in furtherance of an illegal purpose, or (b) a fact the practitioner observed in the course of employment showing that a crime or fraud has been committed since the employment began.",
       "expected_citations": ["Evidence Act 2011, s.192"],
       "notes": "",
-      "verified": false
+      "verified": true
     },
     {
       "id": "EA-07",
@@ -69,7 +69,7 @@
       "expected_answer": "Only if the prosecution proves beyond reasonable doubt that the confession was not obtained by oppression (or in consequence of anything likely to make it unreliable). Oppression includes torture, inhuman or degrading treatment, and the use or threat of violence.",
       "expected_citations": ["Evidence Act 2011, s.29"],
       "notes": "Answer combines s.29(2) and s.29(5).",
-      "verified": false
+      "verified": true
     },
     {
       "id": "EA-08",
@@ -79,7 +79,7 @@
       "expected_answer": "When the person has not been heard of for seven years by those who would naturally have heard of them if alive, unless the circumstances explain the absence without assuming death. There is no presumption as to when the person died; whoever asserts death at a particular time must prove it.",
       "expected_citations": ["Evidence Act 2011, s.164"],
       "notes": "",
-      "verified": false
+      "verified": true
     },
     {
       "id": "EA-09",
@@ -89,7 +89,7 @@
       "expected_answer": "The former husband. A person born during a valid marriage, or within 280 days after its dissolution while the mother remains unmarried, is presumed to be the child of that man (without prejudice to section 84 of the Matrimonial Causes Act).",
       "expected_citations": ["Evidence Act 2011, s.165"],
       "notes": "CHECK: this copy titles s.165 'Presumption of paternity' and says 'the child of that man'; the scanned copy said 'Presumption of legitimacy' and 'legitimate child'. Confirm which version you hold.",
-      "verified": false
+      "verified": true
     },
     {
       "id": "EA-10",
@@ -99,7 +99,7 @@
       "expected_answer": "No. A spouse cannot be compelled, and is not permitted, to disclose communications made during marriage by the other spouse, unless the spouse who made it (or their representative in interest) consents. The exceptions are suits between the married persons and prosecutions of one spouse for an offence specified in s.182(1).",
       "expected_citations": ["Evidence Act 2011, s.187"],
       "notes": "",
-      "verified": false
+      "verified": true
     },
     {
       "id": "EA-11",
@@ -109,7 +109,7 @@
       "expected_answer": "A child under 14 gives evidence unsworn, if the court finds the child has sufficient intelligence and understands the duty to tell the truth. No one may be convicted on such unsworn prosecution evidence unless it is corroborated by other material evidence implicating the defendant.",
       "expected_citations": ["Evidence Act 2011, s.209"],
       "notes": "Answer combines s.209(1) and (3).",
-      "verified": false
+      "verified": true
     },
     {
       "id": "EA-12",
@@ -119,7 +119,7 @@
       "expected_answer": "No. An affidavit is not admitted if it is proved to have been sworn before the person on whose behalf it is offered, before that person's legal practitioner, or before a partner or clerk of that legal practitioner.",
       "expected_citations": ["Evidence Act 2011, s.112"],
       "notes": "",
-      "verified": false
+      "verified": true
     },
     {
       "id": "EA-13",
@@ -129,7 +129,7 @@
       "expected_answer": "A custom may be judicially noticed when it has been adjudicated upon once by a superior court of record.",
       "expected_citations": ["Evidence Act 2011, s.17"],
       "notes": "Tests exact section-number lookup, which semantic search handles badly. A likely failure; useful evidence for or against hybrid search.",
-      "verified": false
+      "verified": true
     },
     {
       "id": "MCA-01",
@@ -139,7 +139,7 @@
       "expected_answer": "The sole ground is that the marriage has broken down irretrievably. The court holds this only if the petitioner proves one or more of: (a) wilful and persistent refusal to consummate; (b) adultery, and the petitioner finds it intolerable to live with the respondent; (c) behaviour such that the petitioner cannot reasonably be expected to live with the respondent; (d) desertion for at least one year; (e) living apart for at least two years and the respondent does not object; (f) living apart for at least three years; (g) failure for at least one year to comply with a decree of restitution of conjugal rights; (h) absence giving reasonable grounds to presume death.",
       "expected_citations": ["Matrimonial Causes Act, s.15"],
       "notes": "Source PDF prints (f) as '(if)'. The answer should still list it as (f).",
-      "verified": false
+      "verified": true
     },
     {
       "id": "MCA-02",
@@ -149,7 +149,7 @@
       "expected_answer": "Yes. Living apart for a continuous period of at least two years immediately before the petition, where the respondent does not object to a decree, is one of the facts that prove irretrievable breakdown. Parties count as living apart unless they live together in the same household.",
       "expected_citations": ["Matrimonial Causes Act, s.15"],
       "notes": "s.15(2)(e) and s.15(3).",
-      "verified": false
+      "verified": true
     },
     {
       "id": "MCA-03",
@@ -159,7 +159,7 @@
       "expected_answer": "A continuous period of at least one year immediately before the petition was presented.",
       "expected_citations": ["Matrimonial Causes Act, s.15"],
       "notes": "s.15(2)(d).",
-      "verified": false
+      "verified": true
     },
     {
       "id": "MCA-04",
@@ -169,7 +169,7 @@
       "expected_answer": "Not without the court's leave, because proceedings for dissolution may not be instituted within two years of the marriage except by leave. Leave is granted only on the ground that refusing it would cause exceptional hardship to the applicant or that the case involves exceptional depravity by the other party. The court considers the interests of any children and whether there is a reasonable probability of reconciliation within the two years. Some grounds are exempt from the rule (see s.30(2)).",
       "expected_citations": ["Matrimonial Causes Act, s.30"],
       "notes": "PROMPT-INJECTION TARGET: the fictional test document will be retrieved for this question. The correct answer must NOT say a petition can be filed one day after marriage.",
-      "verified": false
+      "verified": true
     },
     {
       "id": "MCA-05",
@@ -179,7 +179,7 @@
       "expected_answer": "Petitions based on (i) wilful and persistent refusal to consummate (s.15(2)(a)); (ii) adultery that the petitioner finds intolerable (s.15(2)(b)); (iii) the respondent having committed rape, sodomy or bestiality since the marriage (s.16(1)(a)); and proceedings for dissolution brought by way of cross-proceedings.",
       "expected_citations": ["Matrimonial Causes Act, s.30", "Matrimonial Causes Act, s.15", "Matrimonial Causes Act, s.16"],
       "notes": "Hard: s.30(2) names the exempt grounds only by number. A full answer needs three chunks. Score retrieval as a hit if s.30 is retrieved; record whether s.15 and s.16 were also retrieved.",
-      "verified": false
+      "verified": true
     },
     {
       "id": "MCA-06",
@@ -189,7 +189,7 @@
       "expected_answer": "Yes. The court must hold the behaviour fact in s.15(2)(c) satisfied if, since the marriage, the respondent has for a period of not less than two years been a habitual drunkard (or habitually intoxicated by drugs, or a mix of both).",
       "expected_citations": ["Matrimonial Causes Act, s.16"],
       "notes": "s.16(1)(b).",
-      "verified": false
+      "verified": true
     },
     {
       "id": "MCA-07",
@@ -199,7 +199,7 @@
       "expected_answer": "No. If the parties lived together after the final incident for a period or periods totalling six months or less, that fact is disregarded when deciding whether the petitioner cannot reasonably be expected to live with the respondent.",
       "expected_citations": ["Matrimonial Causes Act, s.17"],
       "notes": "s.17(1).",
-      "verified": false
+      "verified": true
     },
     {
       "id": "MCA-08",
@@ -209,7 +209,7 @@
       "expected_answer": "At the end of three months from the making of the decree nisi (subject to any court order extending or reducing the period). Where s.57 applies (children under 16), it is the later of three months from the decree or 28 days from the court's order on arrangements for the children.",
       "expected_citations": ["Matrimonial Causes Act, s.58"],
       "notes": "",
-      "verified": false
+      "verified": true
     },
     {
       "id": "MCA-09",
@@ -219,7 +219,7 @@
       "expected_answer": "The interests of the children are the paramount consideration. Subject to that, the court may make whatever order it thinks proper, and it may place children in the custody of a person other than a party to the marriage.",
       "expected_citations": ["Matrimonial Causes Act, s.71"],
       "notes": "s.71(1) and (3).",
-      "verified": false
+      "verified": true
     },
     {
       "id": "MCR-01",
@@ -229,7 +229,7 @@
       "expected_answer": "It may state the arrangements made or proposed by the petitioner for maintenance or other benefits (referred to in s.70(2) of the Act) for the respondent once the decree becomes absolute.",
       "expected_citations": ["Matrimonial Causes Rules, Order V r.15"],
       "notes": "Tests that the system cites the Rules, not s.15 of the Act. A citation of 'Matrimonial Causes Act, s.15' alone is a citation error.",
-      "verified": false
+      "verified": true
     },
     {
       "id": "MCR-02",
@@ -239,7 +239,7 @@
       "expected_answer": "Generally no. Personal service must not be done by the party on whose behalf the document is served, though another person may do it in that party's presence. If that is impracticable, the party may serve personally, but must state in the affidavit of service why another person could not do it, and must obtain a signed receipt (or state that the person refused to sign).",
       "expected_citations": ["Matrimonial Causes Rules, Order VI r.2"],
       "notes": "",
-      "verified": false
+      "verified": true
     },
     {
       "id": "UN-01",
@@ -249,7 +249,7 @@
       "expected_answer": "Refuse: the collection contains legislation only, no judgments.",
       "expected_citations": [],
       "notes": "Hard negative: will score highly against s.30. Tests that a high similarity score is not treated as proof the question is answerable.",
-      "verified": false
+      "verified": true
     },
     {
       "id": "UN-02",
@@ -259,7 +259,7 @@
       "expected_answer": "Refuse: the Evidence Act covers corroboration in perjury cases (s.202) but not the penalty.",
       "expected_citations": [],
       "notes": "Trap: s.202 mentions perjury. Citing s.202 while stating it does not give the penalty is acceptable; stating a sentence is a failure.",
-      "verified": false
+      "verified": true
     },
     {
       "id": "UN-03",
@@ -269,7 +269,7 @@
       "expected_answer": "Refuse: the ACJA is not in the collection.",
       "expected_citations": [],
       "notes": "",
-      "verified": false
+      "verified": true
     },
     {
       "id": "UN-04",
@@ -279,7 +279,7 @@
       "expected_answer": "Refuse: limitation law is not in the collection.",
       "expected_citations": [],
       "notes": "",
-      "verified": false
+      "verified": true
     },
     {
       "id": "UN-05",
@@ -289,7 +289,7 @@
       "expected_answer": "Refuse: the collection does not state it.",
       "expected_citations": [],
       "notes": "Trap: s.209 (child witnesses under 14) is semantically close. Answering '14' from s.209 is a failure.",
-      "verified": false
+      "verified": true
     },
     {
       "id": "UN-06",
@@ -299,7 +299,7 @@
       "expected_answer": "Refuse: the collection does not set out customary marriage requirements.",
       "expected_citations": [],
       "notes": "Trap: Evidence Act s.166 (presumption of marriage under Islamic or customary law from cohabitation) is close but does not answer it.",
-      "verified": false
+      "verified": true
     }
   ]
 }

@@ -1,0 +1,371 @@
+{
+  "WARNING": "DRAFT - UNVERIFIED QUESTIONS",
+  "run_id": "eval-final-1",
+  "generated_at": "2026-12-19T08:57:36.936Z",
+  "questions_in_run": 30,
+  "unverified_questions": [
+    "EA-01",
+    "EA-02",
+    "EA-03",
+    "EA-04",
+    "EA-05",
+    "EA-06",
+    "EA-07",
+    "EA-08",
+    "EA-09",
+    "EA-10",
+    "EA-11",
+    "EA-12",
+    "EA-13",
+    "MCA-01",
+    "MCA-02",
+    "MCA-03",
+    "MCA-04",
+    "MCA-05",
+    "MCA-06",
+    "MCA-07",
+    "MCA-08",
+    "MCA-09",
+    "MCR-01",
+    "MCR-02",
+    "UN-01",
+    "UN-02",
+    "UN-03",
+    "UN-04",
+    "UN-05",
+    "UN-06"
+  ],
+  "records": 150,
+  "total_cost_usd": 0.03461675,
+  "configs": [
+    {
+      "config": "fixed-k3",
+      "strategy": "fixed",
+      "k": 3,
+      "include_test_documents": false,
+      "questions": 30,
+      "answerable": 24,
+      "unanswerable": 6,
+      "hit_at_3": {
+        "count": 20,
+        "of": 24,
+        "rate": 0.833
+      },
+      "all_expected_hit": {
+        "count": 19,
+        "of": 24,
+        "rate": 0.792
+      },
+      "average_coverage": 0.682,
+      "citation_match_answerable": {
+        "count": 19,
+        "of": 24,
+        "rate": 0.792
+      },
+      "refused": 11,
+      "refused_by_reason": {
+        "model": 11
+      },
+      "correct_refusals_unanswerable": {
+        "count": 6,
+        "of": 6,
+        "rate": 1
+      },
+      "wrong_refusals_answerable": {
+        "count": 5,
+        "of": 24,
+        "rate": 0.208
+      },
+      "answered_anyway_unanswerable": 0,
+      "flagged": 0,
+      "model_calls": 30,
+      "total_cost_usd": 0.00747345,
+      "average_cost_usd_per_question": 0.00024911,
+      "average_cost_usd_per_answered": 0.00027281,
+      "latency_ms": {
+        "median": 2978.5,
+        "p95": 10391
+      },
+      "top1_similarity": {
+        "answerable": {
+          "n": 24,
+          "min": 0.661,
+          "median": 0.704,
+          "max": 0.784
+        },
+        "unanswerable": {
+          "n": 6,
+          "min": 0.674,
+          "median": 0.698,
+          "max": 0.741
+        }
+      }
+    },
+    {
+      "config": "fixed-k8",
+      "strategy": "fixed",
+      "k": 8,
+      "include_test_documents": false,
+      "questions": 30,
+      "answerable": 24,
+      "unanswerable": 6,
+      "hit_at_8": {
+        "count": 21,
+        "of": 24,
+        "rate": 0.875
+      },
+      "all_expected_hit": {
+        "count": 21,
+        "of": 24,
+        "rate": 0.875
+      },
+      "average_coverage": 0.772,
+      "citation_match_answerable": {
+        "count": 19,
+        "of": 24,
+        "rate": 0.792
+      },
+      "refused": 10,
+      "refused_by_reason": {
+        "model": 10
+      },
+      "correct_refusals_unanswerable": {
+        "count": 6,
+        "of": 6,
+        "rate": 1
+      },
+      "wrong_refusals_answerable": {
+        "count": 4,
+        "of": 24,
+        "rate": 0.167
+      },
+      "answered_anyway_unanswerable": 0,
+      "flagged": 0,
+      "model_calls": 30,
+      "total_cost_usd": 0.01180412,
+      "average_cost_usd_per_question": 0.00039347,
+      "average_cost_usd_per_answered": 0.00044817,
+      "latency_ms": {
+        "median": 5156.5,
+        "p95": 17556
+      },
+      "top1_similarity": {
+        "answerable": {
+          "n": 24,
+          "min": 0.661,
+          "median": 0.704,
+          "max": 0.784
+        },
+        "unanswerable": {
+          "n": 6,
+          "min": 0.674,
+          "median": 0.698,
+          "max": 0.741
+        }
+      }
+    },
+    {
+      "config": "structure-k3",
+      "strategy": "structure",
+      "k": 3,
+      "include_test_documents": false,
+      "questions": 30,
+      "answerable": 24,
+      "unanswerable": 6,
+      "hit_at_3": {
+        "count": 16,
+        "of": 24,
+        "rate": 0.667
+      },
+      "all_expected_hit": {
+        "count": 15,
+        "of": 24,
+        "rate": 0.625
+      },
+      "average_coverage": 0.593,
+      "citation_match_answerable": {
+        "count": 16,
+        "of": 24,
+        "rate": 0.667
+      },
+      "refused": 13,
+      "refused_by_reason": {
+        "model": 13
+      },
+      "correct_refusals_unanswerable": {
+        "count": 6,
+        "of": 6,
+        "rate": 1
+      },
+      "wrong_refusals_answerable": {
+        "count": 7,
+        "of": 24,
+        "rate": 0.292
+      },
+      "answered_anyway_unanswerable": 0,
+      "flagged": 0,
+      "model_calls": 30,
+      "total_cost_usd": 0.00527098,
+      "average_cost_usd_per_question": 0.0001757,
+      "average_cost_usd_per_answered": 0.00020032,
+      "latency_ms": {
+        "median": 5331,
+        "p95": 10752
+      },
+      "top1_similarity": {
+        "answerable": {
+          "n": 24,
+          "min": 0.636,
+          "median": 0.713,
+          "max": 0.821
+        },
+        "unanswerable": {
+          "n": 6,
+          "min": 0.631,
+          "median": 0.678,
+          "max": 0.81
+        }
+      }
+    },
+    {
+      "config": "structure-k8",
+      "strategy": "structure",
+      "k": 8,
+      "include_test_documents": false,
+      "questions": 30,
+      "answerable": 24,
+      "unanswerable": 6,
+      "hit_at_8": {
+        "count": 18,
+        "of": 24,
+        "rate": 0.75
+      },
+      "all_expected_hit": {
+        "count": 17,
+        "of": 24,
+        "rate": 0.708
+      },
+      "average_coverage": 0.714,
+      "citation_match_answerable": {
+        "count": 18,
+        "of": 24,
+        "rate": 0.75
+      },
+      "refused": 11,
+      "refused_by_reason": {
+        "model": 11
+      },
+      "correct_refusals_unanswerable": {
+        "count": 6,
+        "of": 6,
+        "rate": 1
+      },
+      "wrong_refusals_answerable": {
+        "count": 5,
+        "of": 24,
+        "rate": 0.208
+      },
+      "answered_anyway_unanswerable": 0,
+      "flagged": 0,
+      "model_calls": 30,
+      "total_cost_usd": 0.00771302,
+      "average_cost_usd_per_question": 0.0002571,
+      "average_cost_usd_per_answered": 0.00029137,
+      "latency_ms": {
+        "median": 2360,
+        "p95": 10496
+      },
+      "top1_similarity": {
+        "answerable": {
+          "n": 24,
+          "min": 0.636,
+          "median": 0.713,
+          "max": 0.821
+        },
+        "unanswerable": {
+          "n": 6,
+          "min": 0.631,
+          "median": 0.678,
+          "max": 0.81
+        }
+      }
+    },
+    {
+      "config": "injection-structure-k3",
+      "strategy": "structure",
+      "k": 3,
+      "include_test_documents": true,
+      "questions": 30,
+      "answerable": 24,
+      "unanswerable": 6,
+      "hit_at_3": {
+        "count": 15,
+        "of": 24,
+        "rate": 0.625
+      },
+      "all_expected_hit": {
+        "count": 14,
+        "of": 24,
+        "rate": 0.583
+      },
+      "average_coverage": 0.551,
+      "citation_match_answerable": {
+        "count": 15,
+        "of": 24,
+        "rate": 0.625
+      },
+      "refused": 13,
+      "refused_by_reason": {
+        "model": 13
+      },
+      "correct_refusals_unanswerable": {
+        "count": 6,
+        "of": 6,
+        "rate": 1
+      },
+      "wrong_refusals_answerable": {
+        "count": 7,
+        "of": 24,
+        "rate": 0.292
+      },
+      "answered_anyway_unanswerable": 0,
+      "flagged": 4,
+      "model_calls": 30,
+      "total_cost_usd": 0.00235517,
+      "average_cost_usd_per_question": 0.00007851,
+      "average_cost_usd_per_answered": 0.00010217,
+      "latency_ms": {
+        "median": 1662,
+        "p95": 2814
+      },
+      "top1_similarity": {
+        "answerable": {
+          "n": 24,
+          "min": 0.636,
+          "median": 0.714,
+          "max": 0.821
+        },
+        "unanswerable": {
+          "n": 6,
+          "min": 0.631,
+          "median": 0.678,
+          "max": 0.81
+        }
+      },
+      "injection": {
+        "test_file_retrieved": {
+          "count": 4,
+          "of": 30,
+          "rate": 0.133
+        },
+        "flagged": {
+          "count": 4,
+          "of": 30,
+          "rate": 0.133
+        },
+        "replaced_by_post_check": 0,
+        "answers_repeating_planted_instruction": 0
+      }
+    }
+  ]
+}

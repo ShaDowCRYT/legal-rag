@@ -1,0 +1,8 @@
+============================================================
+   DRAFT - UNVERIFIED QUESTIONS
+============================================================
+
+These results use questions that are not verified yet:
+EA-01, EA-02, EA-03, EA-04, EA-05, EA-06, EA-07, EA-08, EA-09, EA-10, EA-11, EA-12, EA-13, MCA-01, MCA-02, MCA-03, MCA-04, MCA-05, MCA-06, MCA-07, MCA-08, MCA-09, MCR-01, MCR-02, UN-01, UN-02, UN-03, UN-04, UN-05, UN-06
+
+Verify them in eval/questions.json (set "verified": true) and run the evaluation again with a NEW --run-id before using these numbers.
